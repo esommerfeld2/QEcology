@@ -1,0 +1,59 @@
+---
+title: "Snail ANOVA Report"
+author: "Ella Sommerfeld"
+output: html_document
+date: "2025-02-16"
+---
+Two species of snails were studied in Jamestown, RI Littorina littorea and Littorina obtusata. Littorina littorea is a snail that was introduced from Euproe and is a generalist species. It is found in all intertidal zones and generally can live in a wide variety of places ("Littorina Littorea"). Littorina obtusata is a native specialist species and generally found in lower abundances ("Littorina Obtusata"). 
+
+I ran four one-way ANOVA tests and two two-way ANOVA tests as well as six  Tukey’s HSD tests on those models to try to understand the relationships between shell length, seasons, intertidal range, and species of snail. The null hypothesis is that seasons, intertidal range, and speices will have no effect on shell length. 
+
+```{r}
+#| include: false
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+#Load data
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week Three/snailANOVA.csv")
+df_lit <- df|> filter(Species == "Littorina littorea")
+df_ob <- df|> filter(Species ==	
+"Littorina obtusata")
+```
+
+The results were that there was a statistically significant relationship between shell length and seasons for Littorina littorea (F = 6.15, p= 0.003). However, there is only a significant difference between the summer and fall means of shell length (p = 0.002). The other p-values of 0.28 and 0.06 are too high so there is no significance. For the Littornia obtusata there is a high p-value of 0.369 (F = 5.05) so there is no statistically significant difference between shell lengths across seasons. When conducting a two way ANOVA tests on species, seasons, and shell length we find that species is a significant predictor of shell length (p-value is less than 0.001, F= 478.80) but seasons is not (p = 0.13, F= 2.04).
+
+In terms of the role intertidal range plays, for the Littorina littorea there is a high p-value of 0.511 (F= 0.68) so there is no statistically significant difference for shell lengths across the different intertidal zones. With a p-value less than 0.001 there is a statistically significant relationship between shell length and intertidal zones for Littorina obtusata (F= 18.64). Additionally there is a significant difference between all intertidal zones in the Tukey’s HSD test (p-values are all less than 0.01). In the two-way test we found that intertidal zones (p is less than 0.001, F= 48) and species (p is less than 0.001, F= 382) are statistically significant predictors of shell length. Additionally the interaction variable is also statistically significant (p is less than 0.001, F= 7.67). Using a Tukey's HSD test reveals that the only non-significant interactions were between tidal zones of the same species.
+
+```{r}
+#| echo: false
+#| warning: false
+#Box plot
+ggplot(data= df, aes(x= ShellLength, color= Season)) +
+  geom_boxplot() + facet_wrap(vars(Species), ncol= 1) + 
+  labs(title= "Shell length by Season and Species",
+       caption = "Figure 1. Boxplots comparing shell lengths between speices and based on season",
+       x= "Shell Length")
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#Box plot
+ggplot(data= df, aes(x= ShellLength, color= IntertidalZone)) +
+  geom_boxplot() + facet_wrap(vars(Species), ncol= 1) + 
+  labs(title= "Shell length by Intertidal Zone and Species",
+       caption = "Figure 2. Boxplots comparing shell lengths between speices and based on intertidal zone",
+       x= "Shell Length")
+```
+
+Overall this data indicates that species is a highly significant predictor of shell length and should be used in any model predicting shell length. Additionally intertidal zones are a fairly good indicator of shell length especially in models with species as a variable. Seasons is rarely a good predictor of shell length and can probably be left out of most models. For future studies more variables should be recorded to see if they have an impact on shell size such as temperature or levels of calcium. And studies collecting data in the future to better understand shell length probably don't need to record the season the sample was taken in. Finally, this data set did only have 150 observations which could lead to error because it was such a small data set. 
+
+## Works Cited
+
+“Littorina Littorea.” Marine Invasions Research at the Smithsonian Environmental Research Center, invasions.si.edu/nemesis/species_summary/70419. Accessed 19 Feb. 2025. 
+
+“Littorina Obtusata (Linnaeus, 1758).” WoRMS - World Register of Marine Species, Flanders Marine Institute, www.marinespecies.org/aphia.php?p=taxdetails&id=140263. Accessed 19 Feb. 2025. 

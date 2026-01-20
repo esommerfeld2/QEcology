@@ -1,0 +1,182 @@
+---
+title: "Snails regression"
+author: "Ella Sommerfeld worked with Chlo Gold, Abigail Coleman, Jack Elkner"
+output:
+  html_document:
+    df_print: paged
+---
+
+```{r setup}
+library(AICcmodavg)
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+library(tidyverse)
+library(Sleuth2)
+library(broom)    
+library(kableExtra)
+```
+
+Introduction on snail species and intertidal use
+
+# Bring in data
+
+```{r data in}
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week Two/snailregression.csv")
+```
+
+# 1. State the question
+
+Question: Does percent macroalgae (PercAlg) or distance to low tide (Dist2LT) influence snail population locations?
+
+Null hypothesis: Neither macroalgae or distance to low tide influence snail population locations.
+
+Altnerative hypothesis: 
+1. Macroalgae (PercAlg) and distance to low tide (Dist2LT) influence snail population locations.
+
+2. Macroalgae (PercAlg) influence snail population locations.
+
+3. Distance to low tide (Dist2LT) influence snail population locations.
+
+Variables: Macroalgae (continuous), distance to low tide (continuous), snail population (discrete).
+
+Response: snail population (discrete)
+
+Explanatory: Macroalgae (continuous), distance to low tide (continuous)
+
+# 2. Data exploration
+
+```{r scatters}
+#scatterplot
+plot(df)
+
+#Snail population vs. Percent Algea
+ggplot(df, aes(x = PercAlg, y = Snail)) +
+  geom_point(color = "blue", size = 3) +
+  labs(
+    title = "Relationship Between Percent Macro Algae and Snail Population",
+    x = "Macro Algae Cover (%)",
+    y = "Snail Count") +
+  theme_classic()
+
+#Snail population vs. Distance to Low Tide
+ggplot(df, aes(x = Dist2LT, y = Snail)) +
+  geom_point(color = "blue", size = 3) +
+  labs(
+    title = "Relationship Between Distance to Low Tide and Snail Population",
+    x = "Distance to Low Tide",
+    y = "Snail Count") +
+  theme_classic()
+
+```
+
+The macroalgae are seem to have a strong positive linear relationship with the snail population. The distance to low tide seems to have no relationship with the snail population.
+
+# 3. Describe the model
+
+## Mathematical model
+
+The model for the null hypothesis is $Y_i = \beta_0$ where $Y_i$ is the snail population. The model for the first alternative hypothesis is $Y_i = \beta_0 + \beta_1X_1 + \beta_2X_2$ where $X_1$ is the Macroalgae, $X_2$ is the distance to low tide and $Y_i$ is the snail population. Where macroalgae and low tide are correlated with snail population. The model for the second alternative hypothesis is $Y_i = \beta_0 + \beta_1X_1$ where $X_1$ is the Macroalgae and $Y_i$ is the snail population. Where macroalgae is correlated with snail population. The model for the third alternative hypothesis is $Y_i = \beta_0 + \beta_2X_2$ where $X_2$ is the distance to low tide and $Y_i$ is the snail population. Where low tide is correlated with snail population.
+
+## Model assumptions
+
+What are the model assumptions for (multiple) linear regreesion?
+
+The assumptions we are making is that the residuals are normally distributed, there is constant variance, observations are independent, and the predictors are measured without error.
+
+
+# 4. Fit the model
+
+```{r lm}
+#build your multiple regression model here
+#Null model
+null_lm <- lm(Snail ~ 1, data = df)
+
+#First alternative model (multiple lm)
+alter1_lm <- lm(Snail ~ PercAlg + Dist2LT, data = df)
+
+#Second alternative model (no tide)
+alter2_lm <- lm(Snail ~ PercAlg, data = df)
+
+#Third alternative model (no Macroalgae)
+alter3_lm <- lm(Snail ~ Dist2LT, data = df)
+```
+
+
+
+## Check model fit (optional)
+
+```{r plot}
+#use autoplot to check the fit of your model
+autoplot(null_lm)
+autoplot(alter1_lm)
+autoplot(alter2_lm)
+autoplot(alter3_lm)
+```
+
+
+
+## Do model selection (depends on your statistical analysis)
+
+
+```{r aic}
+#to check if your model is most efficient, build base models. Build 1) a null model, 2) a model with percent algae as the explanatory, 3) a model with distance to low tide as the explanatory
+#See work above
+
+#use aictab() to compare all the models, the base models and the multiple regression model, to determine which model is the best fit
+models <- list(null_lm, alter1_lm, alter2_lm, alter3_lm)
+aictab(models)
+
+```
+
+This best model is $Y_i = \beta_0 + \beta_1X_1$ where $X_1$ is the Macroalgae and $Y_i$ is the snail population. While the AIC values are close for both this model and the model that includes both macroalgae and distance to low tide this model has the lower AIC value. Additionally it's use of less predictors variables makes it a more favorable model.
+
+# 5. Evaluate the output
+
+Going back to the global/full model for this part :)
+
+```{r summary}
+#use summary to look at the output of your model
+summary(alter1_lm)
+```
+
+Describe:
+1) What relationship is occurring between the variables that is significant
+
+The macroalgae percentage is the only statistically significant predictor of snail populations.
+
+2) Interpretation: What does the pvalue and adj. r square value tell us about the relationship?
+
+The relationship between percent macroalgae and snail population location is statistically significant because the p-value is less than 0.05 so we can reject the null hypothesis that percent macroalgae is not a significant predictor of snail population. However, distance to the low tide is not statistically significant as it's p-value of 0.25 is higher than 0.05 meaning that low tide is not a significant predictor of snail population location. The adjusted R squared value tells us that this model has a strong relationship with snail population as the R squared value is quiet high at 0.78. Meaning that 78% of the variation in snail location can be explained by percent macroalgae and distance to low tide. 
+
+# 6. Predict
+
+```{r predict}
+#create new data from the current snail data
+new.df <- expand.grid(PercAlg = seq(from = 4, to = 94, length.out = 100))
+
+#predict
+pred <- predict(alter2_lm, newdata= new.df, interval= "confidence")
+
+#create new x values for prediction
+new.df$fit <- pred[, "fit"]
+new.df$lwr <- pred[, "lwr"]
+new.df$upr <- pred[, "upr"]
+```
+
+```{r, predict graph}
+#ggplot grap here of new data, line, and CI
+ggplot(df, aes(x= PercAlg, y = Snail)) + 
+  geom_point(color= "blue") + #Scatterplot of observed data
+  geom_line(data = new.df, aes(x= PercAlg, y = fit), linewidth = 1) + #Fitted line
+  geom_line(data = new.df, aes(x= PercAlg, y = lwr), linetype = "dashed", color= "red") + #Lower bound
+  geom_line(data = new.df, aes(x= PercAlg, y = upr), linetype = "dashed", color= "red") + #Upper bound
+  labs(x= "Percent Algae", y = "Snail Population", 
+       title= "Relationship Between Snail Population and Percent Algae") +
+  theme_classic()
+```
+

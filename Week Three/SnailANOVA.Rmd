@@ -1,0 +1,366 @@
+---
+title: "Snail ANOVA"
+author: "Ella Sommerfeld (worked with Chlo and Abagail)"
+output: html_document
+date: "2025-02-14"
+---
+
+```{r setup}
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+```
+
+
+
+# Bring in data
+
+```{r}
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week Three/snailANOVA.csv")
+```
+
+## Question One
+# 1. State the question
+
+Question: 1)	Is the average shell length of Littorina littorea and L. obtusata significantly different between those measured in spring, summer, or fall and which are significantly different? (one-way anova for each species)
+
+Null hypothesis: 
+The average shell length of Littorina littorea is not significantly different between those measured in spring, summer, or fall.
+The average shell length of Littorina obtusata is not significantly different between those measured in spring, summer, or fall.
+
+
+Alternative hypothesis:
+The average shell length of Littorina littorea is significantly different between those measured in spring, summer, or fall.
+The average shell length of Littorina obtusata is significantly different between those measured in spring, summer, or fall.
+
+Variables:
+Average shell length (continuous), season (categorical)
+
+Response: shell length
+
+Explanatory: season
+
+# 2. Data exploration
+
+```{r}
+#box plots
+df_lit <- df|> filter(Species == "Littorina littorea")
+df_ob <- df|> filter(Species ==	
+"Littorina obtusata")
+
+#Box plot for Littornia littorea
+ggplot(data= df_lit, aes(x= ShellLength, color= Season)) +
+  geom_boxplot()
+
+#Box plot for Littornia obtusata
+ggplot(data= df_ob, aes(x= ShellLength, color= Season)) +
+  geom_boxplot()
+```
+
+For the Littorina littorea it seems the shell length is shorter in the summer where the fall and spring are fairly similar. For the Littornia obtusata shell length doesn't really seem to varry across the seasons but fall seems to have slightly shorter shell lengths.
+
+# 3. Describe the model
+
+## Mathematical model
+
+The mathematical model for the one way ANOVA test is $Y_i = \mu + \alpha_i + \epsilon_i$ where $\Y_i$ is the shell length, $\mu$ is the overall mean, $\alpha_i$ represents the effect of seasons, and $\epsilon_i$ is the random error. Shell length has different average values for different seasons.
+
+
+## Model assumptions
+
+That the data are normally distributed, the variances across groups are similar, and each observation is independent. 
+
+
+# 4. Fit the model
+
+```{r}
+#build your ANOVAs here
+lit.ANOVA <- aov(ShellLength ~ Season, data = df_lit)
+
+ob.ANOVA <- aov(ShellLength ~ Season, data = df_ob)
+```
+
+## Check fit of the models
+
+```{r}
+#use autoplot to check the fit of your models
+autoplot(lit.ANOVA)
+autoplot(ob.ANOVA)
+```
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your models
+summary(lit.ANOVA)
+TukeyHSD(lit.ANOVA)
+summary(ob.ANOVA)
+TukeyHSD(ob.ANOVA)
+```
+
+Describe:
+1) What relationship is occurring between the variables that is significant
+For the Littorina littorea overall it seems that season is a statistically significant predictor of shell length (pvalue = 0.003). However after preforming a TukeyHSD we see that the only signifcant difference is between the summer and fall means of shell length (0.002). 
+For the Littornia obtusata there is no statistically significant difference between shell length and seasons and no seasons have statistically different means.
+
+2) Interpretation: What does the pvalue and F value tell us about the relationship?
+
+With a F value of 6.15 and a pvalue of 0.003 there is a statisically significant relationship between shell length and seasons. However, there is only a signifcant difference is between the summer and fall means of shell length (0.002). The other pvalues (0.28 and 0.06) are to high so there is no significance. So we could fail to reject our null hypothesis.
+
+For the Littornia obtusata there is a high pvalue of 0.369 so there is no statistically significant difference between shell length and seasons and no seasons have statistically different means (pvalues = 0.61, 0.35, and 0.90). Additionally the F-value is really close to one also indicating the lack of relationship. Therefore we reject our null hypothesis.
+
+## Question Two
+# 1. State the question
+
+Question:
+2)	Is the average shell length of Littorina littorea and L. obtusata significantly different between snails measured in the high, mid, or low intertidal and which are significantly different? 
+
+Null hypothesis: 
+The average shell length of Littorina littorea is not significantly different between those measured in high, mid, or low intertidal areas.
+The average shell length of Littorina obtusata is not significantly different between those measured in high, mid, or low intertidal areas.
+
+
+Alternative hypothesis:
+The average shell length of Littorina littorea is significantly different between those measured in high, mid, or low intertidal areas.
+The average shell length of Littorina obtusata is significantly different between those measured in high, mid, or low intertidal areas.
+
+Variables:
+Average shell length (continuous), tidal range (categorical)
+
+Response: shell length
+
+Explanatory: tidal range
+
+# 2. Data exploration
+
+```{r}
+#Box plot for Littornia littorea
+ggplot(data= df_lit, aes(x= ShellLength, color= IntertidalZone)) +
+  geom_boxplot()
+
+#Box plot for Littornia obtusata
+ggplot(data= df_ob, aes(x= ShellLength, color= IntertidalZone)) +
+  geom_boxplot()
+```
+
+For the Littorina littorea it seems the shell length doesn't really varry from tidal zones. However, the high tidal zone seems to have a slightly longer shell length. For the Littornia obtusata shell length does vary greatly depending on the zone. The shell length is significantly smaller in the high tidal zone, around medium sized in the mid zone and longest in the low zone.
+
+# 3. Describe the model
+
+## Mathematical model
+
+The mathematical model for the one way ANOVA test is $Y_i = \mu + \alpha_i + \epsilon_i$ where $\Y_i$ is the shell length, $\mu$ is the overall mean, $\alpha_i$ represents the effect of intertidal zones, and $\epsilon_i$ is the random error. Shell length has different average values for different intertidal zones.
+
+## Model assumptions
+
+That the data are normally distributed, the variances across groups are similar, and each observation is independent. 
+
+
+# 4. Fit the model
+
+```{r}
+#build your ANOVAs here
+lit.ANOVA <- aov(ShellLength ~ IntertidalZone, data = df_lit)
+
+ob.ANOVA <- aov(ShellLength ~ IntertidalZone, data = df_ob)
+```
+
+
+
+## Check fit of the models
+
+```{r}
+#use autoplot to check the fit of your models
+autoplot(lit.ANOVA)
+autoplot(ob.ANOVA)
+```
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your models
+summary(lit.ANOVA)
+TukeyHSD(lit.ANOVA)
+summary(ob.ANOVA)
+TukeyHSD(ob.ANOVA)
+```
+
+Describe:
+1) What relationship is occurring between the variables that is significant
+
+For the Littorina littorea there is no statistically significant difference between shell length and intertidal zone and no zones have statistically different means.
+
+For the Littornia obtusata overall it seems that season is a statistically significant predictor of shell length (pp = 0.003). However after preforming a TukeyHSD we see that the only signifcant difference is between the summer and fall means of shell length (0.002). 
+
+2) Interpretation: What does the pvalue and F value tell us about the relationship?
+
+For the Littorina littorea there is a high pvalue of 0.511 so there is no statistically significant difference between shell length and intertidal zone and no zones have statistically different means (pvalues = 0.88, 0.52, and 0.70). Additionally the F-value is really close to one also indicating the lack of relationship (0.68). Therefore we fail to reject our null hypothesis.
+
+With a F value of 18.64 and a pvalue less than 0.001 there is a statistically significant relationship between shell length and intertidal zones. Additionally there is a significant difference between all intertidal zones (pvalues = all less than 0.01). So we would reject our null hypothesis.
+
+## Question Three
+# 1. State the question
+
+Question: 3)	Is the average shell length of the two snails significantly different between snail species and across measurements in spring, summer, or fall and which are significantly different? 
+
+Null hypothesis: 
+The average shell length of Littorina littorea and Littorina obtusata are not significantly different between those measured in spring, summer, or fall.
+
+
+Alternative hypothesis:
+The average shell length of Littorina littorea and Littorina obtusata are significantly different between those measured in spring, summer, or fall.
+
+Variables:
+Average shell length (continuous), season (categorical), species (categorical)
+
+Response: shell length
+
+Explanatory: season, species
+
+# 2. Data exploration
+
+```{r}
+#Box plot
+ggplot(data= df, aes(x= ShellLength, color= Season)) +
+  geom_boxplot() + facet_wrap(vars(Species), ncol= 1)
+```
+
+It seems the two species have different shell lengths while only the L. littorea has significant variation among seasons.
+
+# 3. Describe the model
+
+## Mathematical model
+
+The mathematical model for the one way ANOVA test is $Y_i = \mu + \alpha_i + \beta_j + (\alpha\beta)_i + \epsilon_i$ where $\Y_i$ is the shell length, $\mu$ is the overall mean, $\alpha_i$ represents the effect of seasons, $\beta_j$ represents the effect of species, $(\alpha\beta)_i$ is the interaction between seasons and species and $\epsilon_i$ is the random error. Shell length has different average values for different seasons and for the two species.
+
+## Model assumptions
+
+That the data are normally distributed, the variances across groups are similar, and each observation is independent. 
+
+
+# 4. Fit the model
+
+```{r}
+#build your ANOVAs here
+stwo.way.add.ANOVA <- aov(ShellLength ~ Season + Species, data = df)
+stwo.way.int.ANOVA <- aov(ShellLength ~ Season * Species, data = df)
+```
+
+
+
+## Check fit of the models
+
+```{r}
+#use autoplot to check the fit of your models
+autoplot(stwo.way.add.ANOVA)
+autoplot(stwo.way.int.ANOVA)
+```
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your models
+summary(stwo.way.add.ANOVA)
+TukeyHSD(stwo.way.add.ANOVA)
+summary(stwo.way.int.ANOVA)
+TukeyHSD(stwo.way.int.ANOVA)
+```
+
+Describe:
+1) What relationship is occurring between the variables that is significant
+There is statistically significant relationship between species and shell length.
+
+Season is not a statistically significant predictor of shell length. There also is no statistical difference between the different seasons. There is between the two species. The interaction model shows that species still has a significant relationship with shell length while seasons does not. Additionally the interaction variable is also statistically significant. Using a Tukeys HSD test reveals that the only non-significant relationships are Spring:Littorina littorea-Fall:Littorina littorea, Summer:Littorina littorea-Spring:Littorina littorea, Spring:Littorina obtusata-Fall:Littorina obtusata, Summer:Littorina obtusata-Fall:Littorina obtusata , and Summer:Littorina obtusata-Spring:Littorina obtusata. Showing that seasons aren't a great predictor of shell length. 
+
+2) Interpretation: What does the pvalue and F value tell us about the relationship?
+
+Species having a high F value of 478.80 in the additive model and 510.99 in the interaction model and a low pvalue that is less than 0.001 in both models means we reject the null hypothesis that species is not a significant predictor of shell length. As seasons has a low F value of 2.04 in the additive model and 2.19 in the interaction model with a high pvalue of 0.13 in the additive model and 0.11 in the interaction model means that seasons is not a significant predictor of shell length. 
+
+
+## Question Four
+# 1. State the question
+
+Question: 4)	Is the average shell length of the two snails significantly different between snail species and across the zones of the intertidal (high, mid, low), and which are significantly different? 
+
+Null hypothesis: 
+The average shell length of Littorina littorea and Littorina obtusata are not significantly different between those measured at low, mid or high intertidal zones.
+
+
+Alternative hypothesis:
+The average shell length of Littorina littorea and Littorina obtusata are significantly different between those measured at low, mid, or high intertidal zones.
+
+Variables:
+Average shell length (continuous), intertidal zone (categorical), species (categorical)
+
+Response: shell length
+
+Explanatory: season, species
+
+# 2. Data exploration
+
+```{r}
+#Box plot
+ggplot(data= df, aes(x= ShellLength, color= IntertidalZone)) +
+  geom_boxplot() + facet_wrap(vars(Species), ncol= 1)
+```
+
+It seems the two species have different shell lengths while only the L. obtusata has significant variation among tidal zones.
+
+# 3. Describe the model
+
+## Mathematical model
+
+The mathematical model for the one way ANOVA test is $Y_i = \mu + \alpha_i + \beta_j + (\alpha\beta)_i + \epsilon_i$ where $\Y_i$ is the shell length, $\mu$ is the overall mean, $\alpha_i$ represents the effect of tidal zones, $\beta_j$ represents the effect of species, $(\alpha\beta)_i$ is the interaction between seasons and species and $\epsilon_i$ is the random error. Shell length has different average values for different intertidal zones and for the two species.
+
+## Model assumptions
+
+That the data are normally distributed, the variances across groups are similar, and each observation is independent. 
+
+
+# 4. Fit the model
+
+```{r}
+#build your ANOVAs here
+ztwo.way.add.ANOVA <- aov(ShellLength ~ IntertidalZone + Species, data = df)
+ztwo.way.int.ANOVA <- aov(ShellLength ~ IntertidalZone * Species, data = df)
+```
+
+
+
+## Check fit of the models
+
+```{r}
+#use autoplot to check the fit of your models
+autoplot(ztwo.way.add.ANOVA)
+autoplot(ztwo.way.int.ANOVA)
+```
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your models
+summary(ztwo.way.add.ANOVA)
+TukeyHSD(ztwo.way.add.ANOVA)
+summary(ztwo.way.int.ANOVA)
+TukeyHSD(ztwo.way.int.ANOVA)
+```
+
+Describe:
+1) What relationship is occurring between the variables that is significant
+There is statistically significant relationship between species and shell length.
+
+Both models show that intertidal zone and species are statistically significant predictors of shell length. Additionally the interaction variable is also statistically significant. Using a Tukeys HSD test reveals that the only non-significant relationships are Low:Littorina littorea-High:Littorina littorea, Mid:Littorina littorea-High:Littorina littorea, Mid:Littorina littorea-Low:Littorina littorea, Mid:Littorina obtusata-Low:Littorina obtusata. This indicates that intertidal zone and Littorina littorea do not have a strong relationship.
+
+2) Interpretation: What does the pvalue and F value tell us about the relationship?
+
+All F values are fairly high, 378 for intertidal zone, 2975 for species and 7.67 for the interaction term in the interactive model. Additionally all pvalues are less than 0.05 expect for the ones listed above. This indicates that we reject the null hypothesis and intertidal zone and species are statistically significant predictor of shell length. 
+
+

@@ -1,0 +1,78 @@
+---
+title: "TestPageLength"
+author: "Ella Sommerfeld"
+output: pdf_document
+date: "2025-02-16"
+---
+Two species of snails were studied in Jamestown, RI Littorina littorea and Littorina obtusata. Littorina littorea is a snail that was introduced from Euproe and is a generalist species. It is found in all intertidal zones and generally can live in a wide variety of places. Littorina obtusata is a specialist species and generally found in lower abundances. 
+
+I ran four one-way ANOVA tests and two two-way ANOVA tests as well as six  Tukey’s HSD tests on those models to try to understand the relationships between shell length, seasons, intertidal range, and species of snail. 
+
+```{r}
+#| include: false
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+#Load data
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week Three/snailANOVA.csv")
+df_lit <- df|> filter(Species == "Littorina littorea")
+df_ob <- df|> filter(Species ==	
+"Littorina obtusata")
+```
+
+
+```{r}
+#| echo: false
+#| warning: false
+#Box plot for Littornia littorea
+ggplot(data= df_lit, aes(x= ShellLength, color= Season)) +
+  geom_boxplot() + 
+  labs(title= "Shell length by Season for Littorina littorea", subtitle= "A one-way ANOVA test was run on these variables.")
+
+#Box plot for Littornia obtusata
+ggplot(data= df_ob, aes(x= ShellLength, color= Season)) +
+  geom_boxplot() + 
+  labs(title= "Shell length by Season for Littornia obtusata", subtitle= "A one-way ANOVA test was run on these variables.")
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#Box plot for Littornia littorea
+ggplot(data= df_lit, aes(x= ShellLength, color= IntertidalZone)) +
+  geom_boxplot() + 
+  labs(title= "Shell length by Intertidal Zone for Littorina littorea", subtitle= "A one-way ANOVA test was run on these variables.")
+
+#Box plot for Littornia obtusata
+ggplot(data= df_ob, aes(x= ShellLength, color= IntertidalZone)) +
+  geom_boxplot() + 
+  labs(title= "Shell length by Season for Littorina obtusata", subtitle= "A one-way ANOVA test was run on these variables.")
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#Box plot
+ggplot(data= df, aes(x= ShellLength, color= Season)) +
+  geom_boxplot() + facet_wrap(vars(Species), ncol= 1) + 
+  labs(title= "Shell length by Season and Species", subtitle= "A two-way ANOVA test was run on these variables.")
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#Box plot
+ggplot(data= df, aes(x= ShellLength, color= IntertidalZone)) +
+  geom_boxplot() + facet_wrap(vars(Species), ncol= 1) + 
+  labs(title= "Shell length by Intertidal Zone and Species", subtitle= "A two-way ANOVA test was run on these variables.")
+```
+
+The results were that there was a statistically significant relationship between shell length and seasons for Littorina littorea (p-value = 0.003). However, there is only a significant difference between the summer and fall means of shell length (0.002). The other p-values (0.28 and 0.06) are too high so there is no significance. For the Littornia obtusata there is a high p-value of 0.369 so there is no statistically significant difference between shell length and seasons. When conducting a two way ANOVA tests on species, seasons, and shell length we find that species is a significant predictor of shell length (p-value is less than 0.001) but seasons is not (p-value = 0.13).
+
+In terms of the role intertidal range plays, for the Littorina littorea there is a high p-value of 0.511 so there is no statistically significant difference between shell length and intertidal zone. With a p-value less than 0.001 there is a statistically significant relationship between shell length and intertidal zones for Littorina obtusata. Additionally there is a significant difference between all intertidal zones in the Tukey’s HSD test (p-values = all less than 0.01). In the two-way test we found that intertidal zones and species are statistically significant predictors of shell length. Additionally the interaction variable is also statistically significant. Using a Tukey's HSD test reveals that the only non-significant interactions were between tidal zones of the same species.
+
+Overall this data indicates that species is a highly significant predictor of shell length and should be used in any model predicting shell length. Additionally intertidal zones are a fairly good indicator of shell length especially in models with species as a variable. Seasons is rarely a good predictor of shell length and can probably be left out of most models.
