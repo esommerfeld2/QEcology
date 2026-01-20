@@ -1,0 +1,244 @@
+---
+title: "PlanktonLMM"
+author: "Ella Sommerfeld (with help from Chlo, Jack, and Abagail)"
+date: "2025-02-27"
+output: html_document
+---
+
+```{r setup}
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+library(multcomp)
+library(lme4)
+library(nlme)
+library(scales)
+library(ggResidpanel)
+library(ggeffects)
+library(lmerTest)
+```
+
+
+# Bring in data
+
+```{r}
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week Five/PlanktonLMM2.csv")
+df$Depth <- factor(df$Depth)
+df$Sampling_Station <- factor(df$Sampling_Station)
+df$Region <- factor(df$Region)
+```
+
+
+# 1. State the question
+
+Question: How do temperature, dissolved oxygen, and pH influence plankton abundance across different regions, sampling stations, and depths?
+
+Null hypothesis: 
+Different regions, sampling stations, and depths have no effects on the relationship between temperature, dissolved oxygen, pH and plankton abundance. 
+
+Alternative hypothesis:
+Different regions, sampling stations and/or depths have effects on the relationship between temperature, dissolved oxygen, pH and plankton abundance.
+
+Variables:
+Plankton abundance (continuous), temperature (continuous), dissolved oxygen (continuous), pH (continuous), regions (categorical), depth (categorical), day (continuous), sampling station (categorical)
+
+Response: 
+Plankton abundance (continuous)
+
+Fixed effects:
+temperature (continuous), dissolved oxygen (continuous), pH (continuous)
+
+Random effects:
+regions (categorical), sampling station (categorical), depth (categorical)
+
+# 2. Data exploration
+
+```{r}
+#Scatter plot temp
+ggplot(data= df, aes(x= Temperature, y = Plankton_Abundance, color = Region)) + 
+  geom_point() + 
+  labs(title= "Temperature vs. Plankton Abundnance", y= "Plankton Abudance")
+```
+
+```{r}
+#Scatter plot dissolved oxygen
+ggplot(data= df, aes(x= Dissolved_Oxygen, y = Plankton_Abundance, color = Region)) + 
+  geom_point() + 
+  labs(title= "Dissolved Oxygen vs. Plankton Abundnance", x= "Dissolved Oxygen", y= "Plankton Abudance")
+```
+
+```{r}
+#Scatter plot pH by region
+ggplot(data= df, aes(x= pH, y = Plankton_Abundance, color = Region)) + 
+  geom_point() + 
+  labs(title= "pH vs. Plankton Abundnance", y= "Plankton Abudance")
+```
+
+```{r}
+#Boxplot depths
+ggplot(data= df, aes(x= Plankton_Abundance, y= Depth)) +
+  geom_boxplot() + 
+  labs(title= "Plankton Abundance across Depths", x = "Plankton Abundance", y= "Depth (m)")
+```
+
+```{r}
+#Boxplot regions
+ggplot(data= df, aes(x= Plankton_Abundance, y= Region)) +
+  geom_boxplot() + 
+  labs(title= "Plankton Abundance across Regions", x = "Plankton Abundance")
+```
+
+```{r}
+#Boxplot region depths
+ggplot(data= df, aes(x= Plankton_Abundance, y= Region, color = Depth)) +
+  geom_boxplot() + 
+  labs(title= "Plankton Abundance across Regions", x = "Plankton Abundance", color = "Depth (m)") +
+  scale_color_brewer(palette = "Set1")
+```
+
+```{r}
+#Boxplot sampling station
+ggplot(data= df, aes(x= Plankton_Abundance, y= Sampling_Station)) +
+  geom_boxplot() + 
+  labs(title= "Plankton Abundance across Regions", x = "Plankton Abundance", y = "Sampling Station")
+```
+
+There seems to be a positive linear relationship between temperature and plankton abundance. There also seems to be a positive linear relationship between dissolved oxygen and plankton abundance. There doesn't seem to be a relationship between pH and plankton abundance. The boxplots comparing plankton abundance across different depths do look different with each depth. 100 looks like it has the least amount of plankton while 5 seems to have the most. Plankton also seem to prefer the upwelling zone and estuarys with pen ocean and coastal areas have less plankton. Finally it seems that plankton abundance is not different among different sampling stations. 
+
+# 3. Describe the model
+
+## Mathematical model
+
+Plankton abundance is influenced by temperature, dissolved oxygen, and pH, but we also expect some variation across sampling station, region, and/or depth.
+There are seven models we need to make to answer this question. The mathematical models are as follows:
+The first is a null model: $Y = \beta_0$  
+The next is a linear model with no random effects: $Y = \beta_0 + \beta_1(temperature) + \beta_2(dissolved oxygen)+ \beta_3(pH)+ \epsilon$ 
+The next is $Y = \beta_0 + \beta_i + \beta_1(temperature) + \beta_2(dissolved oxygen)+ \beta_3(pH)+ \epsilon$ where $\beta_i$ is region. 
+The next is $Y = \beta_0 + \beta_i + \beta_1(temperature) + \beta_2(dissolved oxygen)+ \beta_3(pH)+ \epsilon$ where $\beta_i$ is depth. 
+The next is $Y = \beta_0 + \beta_i + \beta_1(temperature) + \beta_2(dissolved oxygen)+ \beta_3(pH)+ \epsilon$ where $\beta_i$ is sampling station. 
+$Y = (\beta_0 + \beta_i + \beta_ij) + \beta_1(temperature) + \beta_2(dissolved oxygen)+ \beta_3(pH)+ \epsilon$ where $\beta_i$ is region and $\beta_ij$ is depth. 
+$Y = (\beta_0 + \beta_i + \beta_ij) + \beta_1(temperature) + \beta_2(dissolved oxygen)+ \beta_3(pH)+ \epsilon$ where $\beta_i$ is sampling station and $\beta_ij$ is region.
+
+## Model assumptions
+
+The assumptions we are making is that the residuals are normally distributed, there is constant variance, and the predictors are measured without error. For our variable $\beta_i$ we are assuming it is independent, normally distributed, the mean equals 0 and there is unknown variance. 
+
+# 4. Fit the model
+
+```{r}
+#build your 6 models here, comment what each are testing
+#Null Model
+nullmodel <- lm(Plankton_Abundance ~ Temperature + Dissolved_Oxygen + pH, data = df)
+
+#Random Effect Region on Intercept
+lmRegionIntercept <- lmer(Plankton_Abundance ~ Temperature + Dissolved_Oxygen + pH + (1 | Region), data= df)
+
+#Random Effect Depth on Intercept
+lmDepthIntercept <- lmer(Plankton_Abundance ~ Temperature + Dissolved_Oxygen + pH + (1 | Depth), data= df)
+
+#Random Effect Sampling Station on Intercept
+lmSSIntercept <- lmer(Plankton_Abundance ~ Temperature + Dissolved_Oxygen + pH + (1 | Sampling_Station), data= df)
+
+#Random Nested Effect Region Depth
+lmNestedRD <- lmer(Plankton_Abundance ~ Temperature + Dissolved_Oxygen + pH + (1 | Region/Depth), data= df, REML = FALSE)
+
+#Random Nested Effect Region Sampling Station
+lmNestedRSS <- lmer(Plankton_Abundance ~ Temperature + Dissolved_Oxygen + pH + (1 | Sampling_Station/Region), data= df)
+
+#The model I think will work best
+lmNestedRDE <- lmer(Plankton_Abundance ~ Temperature + Dissolved_Oxygen + (1 | Region/Depth), data= df)
+
+#A very null model
+nullnull <- lm(Plankton_Abundance ~ 1, data = df)
+
+#Another model that could do well
+nullmodelnoph <- lm(Plankton_Abundance ~ Temperature + Dissolved_Oxygen, data = df)
+```
+
+```{r}
+#Comparing models
+AIC(nullmodel, lmRegionIntercept, lmDepthIntercept, lmSSIntercept, lmNestedRD, lmNestedRSS, lmNestedRDE, nullnull, nullmodelnoph)
+```
+
+AIC interpretation:
+The best model is one with the nested effect between region and depth with the predictors of temperature and dissolved oxygen (AIC= 7602.9). It should be noted that a model with the nested effect between region and depth with the predictors of temperature, dissolved oxygen, and pH has a very similar AIC (AIC = 7606.5).
+
+
+## Check fit of the model
+
+```{r}
+#use resid_panel() to check the fit of your models
+resid_panel(lmNestedRD, smoother = TRUE, qqbands = TRUE)
+```
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your model
+summary(lmNestedRD)
+summary(lmNestedRSS)
+```
+
+Describe:
+1) Which predictors are significant?
+It seems that temperature (t= 26.5) and dissolved oxygen (t= 21.6) are significant predictors of plankton abundance due to their high t values and low standard errors when comparing with their estimates. pH seems like not a great predictor it's t-value is much closer to one (t= -0.29) and the standard error is larger compared to it's estimate.
+
+2) Are the effects of temperature and dissolved oxygen in the expected direction?
+Yes as it looked like in the graph that as temperature increases so does plankton abundance. Similarly in the model we get that as temperature increases we expect plankton abundance to increase by 2.9. For dissolved oxygen it is the same, we expect it to increase and it does. As dissolved oxygen increases plankton abundance increases by 4.8. 
+
+3) Interpret Random Effects: What random effects contribute the most variation? Which contribute little variation?
+
+The random effects that contribute most to the variation is depth:region nested term (Variance = 173.33, SD = 13.17). Region contributes a fair amount in the nested model with depth (Variance = 86.2, SD= 9.3). Sampling station contributes no variation (Variance = 0, SD = 0) and the nested term of region:sampling station was also not that great (Variance = 130.3, SD = 11.4). 
+
+#6. Predict
+
+```{r}
+#Use ggpredict() and graph each explanatory variables overall prediction for the model (3 graphs total)
+#Temperature
+pred.test.temp <- ggpredict(lmNestedRD, terms = c("Temperature"))
+ggpred.test.temp <- ggplot(data = pred.test.temp, aes(x = x, y = predicted)) +
+  geom_ribbon(aes(ymin= conf.low, ymax = conf.high), fill = "lightgrey", alpha = 0.3) +
+  geom_point(data = df,
+             aes(x = Temperature, y = Plankton_Abundance, color = Region), alpha = 0.5) +
+  geom_line(linewidth=1, color = "black") +
+  theme_bw() +
+  labs(x = "Temperature", y= "Plankton Abundance")
+
+print(ggpred.test.temp)
+```
+
+```{r}
+#Dissolved Oxygen
+pred.test.do <- ggpredict(lmNestedRD, terms = c("Dissolved_Oxygen"))
+ggpred.test.do <- ggplot(data = pred.test.do, aes(x = x, y = predicted)) +
+  geom_ribbon(aes(ymin= conf.low, ymax = conf.high), fill = "lightgrey", alpha = 0.3) +
+  geom_point(data = df,
+             aes(x = Dissolved_Oxygen, y = Plankton_Abundance, color = Region), alpha = 0.5) +
+  geom_line(linewidth=1, color = "black") +
+  theme_bw() +
+  labs(x = "Dissolved Oxygen", y= "Plankton Abundance")
+
+print(ggpred.test.do)
+```
+
+
+```{r}
+#pH
+pred.test.pH <- ggpredict(lmNestedRD, terms = c("pH"))
+ggpred.test.pH <- ggplot(data = pred.test.pH, aes(x = x, y = predicted)) +
+  geom_ribbon(aes(ymin= conf.low, ymax = conf.high), fill = "lightgrey", alpha = 0.3) +
+  geom_point(data = df,
+             aes(x = pH, y = Plankton_Abundance, color = Region), alpha = 0.5) +
+  geom_line(linewidth=1, color = "black") +
+  theme_bw() +
+  labs(x = "pH", y= "Plankton Abundance")
+
+print(ggpred.test.pH)
+```
+
+

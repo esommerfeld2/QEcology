@@ -1,0 +1,59 @@
+---
+title: "MonarchDataCleaning"
+author: "Ella Sommerfeld"
+date: "2025-04-16"
+output: html_document
+---
+
+```{r}
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+library(multcomp)
+library(lme4)
+library(nlme)
+library(ggResidpanel)
+library(ggeffects)
+library(lmerTest)
+library(AER)
+library(MASS)
+```
+
+
+```{r}
+#Bringing in data
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Final Project/MonarchData.csv")
+str(df)
+```
+
+```{r}
+#Select relevant varaibles
+df <- df |>
+  dplyr::select(Monitoring_Area, Stratum, PointID, DisturbancesObserved, Mowed, PlowedDisked, StartingWindCat, StartingSkyCat, StartTempInShadeF, EndWindCat, EndSkyCat, IdealConditions, ObstructedViewPercent, SegmentNumber, Flying_0_25m, TotalMonarchsCalculated, TotalMonarchsObserved, NectarPlantSpecies1)
+
+
+```
+
+```{r}
+#Try 2
+library(readxl)
+df <- read_excel("Plant.xls")
+```
+
+```{r}
+df$Trt <- factor(df$Trt)
+ggplot(data = df, aes(x= Trt, y= matureseeds)) +
+  geom_boxplot() +
+  labs(x = "Treatment", y= "Mature Seeds")
+```
+
+```{r}
+ANOVA <- aov(matureseeds ~ Trt, data = df)
+summary(ANOVA)
+ANCOVA <- lm(matureseeds ~  + Trt, data = df)
+```
+

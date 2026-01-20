@@ -1,0 +1,317 @@
+---
+title: "crab intro stats"
+output:
+  html_document:
+    df_print: paged
+---
+
+```{r setup}
+library(here)
+library(readr)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+```
+
+Introduction on snail species and intertidal use
+
+# Bring in data
+
+```{r data in}
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week One/BostonCrabs.csv")
+```
+
+# Data cleaning and prep
+```{r}
+
+str(df)
+#check to see what types of data are in your variables of interest
+#look for NA, if there are NA you need to drop them
+unique(df$Size)
+unique(df$Sex)
+unique(df$Zone)
+unique(df$Species)
+unique(df$Site)
+
+#drop NAs 
+df2 <- df %>% drop_na(Size, Sex)
+
+#filter for each species
+
+ASC <- df2 %>%  filter(Species == "Hemigrapsus sanguineus")
+GC <- df2 %>% filter(Species == "Carcinus maenas")
+LE <- df2 %>% filter(Species == "Libinia emarginata")
+CI <- df2 %>% filter(Species == "Cancer irroratus")
+CB <- df2 %>% filter(Species == "Cancer borealis")
+```
+
+
+# 1. State the question
+
+Is there sexual dimorphism in size for the various crab species?
+
+
+Null hypothesis (H0): There is no difference in size between male and female crabs
+
+Variables: Species (categorical), sex (categorical), size (continuous)
+
+Response: Size (continuous)
+
+Explanatory: Sex (categorical)
+
+# 2. Data exploration
+
+```{r box}
+#Hemigrapsus sanguineus graph
+ggplot(ASC, aes(x = Sex, y = Size, fill = Sex)) +
+  geom_boxplot(outlier.color = "black", outlier.size = 3) + # Box plot with outliers
+  labs(
+    title = "Sexual Dimorphism in Crab Size",
+    x = "Sex",
+    y = "Size (mm)") +
+  scale_y_continuous(limits = c(5, 90), breaks = seq(5, 90, by = 20))+
+  scale_fill_manual(values = c("Male" = "#008B8B", "Female" = "#FFB90F")) + # Custom colors
+  theme_classic() # Clean theme
+
+#	Carcinus maenas graph
+ggplot(GC, aes(x = Sex, y = Size, fill = Sex)) +
+  geom_boxplot(outlier.color = "black", outlier.size = 3) + # Box plot with outliers
+  labs(
+    title = "Sexual Dimorphism in Crab Size",
+    x = "Sex",
+    y = "Size (mm)") +
+  scale_y_continuous(limits = c(5, 90), breaks = seq(5, 90, by = 20))+
+  scale_fill_manual(values = c("Male" = "#008B8B", "Female" = "#FFB90F")) + # Custom colors
+  theme_classic() # Clean theme
+
+#Libinia emarginata graph
+ggplot(LE, aes(x = Sex, y = Size, fill = Sex)) +
+  geom_boxplot(outlier.color = "black", outlier.size = 3) + # Box plot with outliers
+  labs(
+    title = "Sexual Dimorphism in Crab Size",
+    x = "Sex",
+    y = "Size (mm)") +
+  scale_y_continuous(limits = c(5, 90), breaks = seq(5, 90, by = 20))+
+  scale_fill_manual(values = c("Male" = "#008B8B", "Female" = "#FFB90F")) + # Custom colors
+  theme_classic() # Clean theme
+
+#Cancer irroratus graph
+ggplot(CI, aes(x = Sex, y = Size, fill = Sex)) +
+  geom_boxplot(outlier.color = "black", outlier.size = 3) + # Box plot with outliers
+  labs(
+    title = "Sexual Dimorphism in Crab Size",
+    x = "Sex",
+    y = "Size (mm)") +
+  scale_y_continuous(limits = c(5, 90), breaks = seq(5, 90, by = 20))+
+  scale_fill_manual(values = c("Male" = "#008B8B", "Female" = "#FFB90F")) + # Custom colors
+  theme_classic() # Clean theme
+
+#Cancer borealis graph
+ggplot(CB, aes(x = Sex, y = Size, fill = Sex)) +
+  geom_boxplot(outlier.color = "black", outlier.size = 3) + # Box plot with outliers
+  labs(
+    title = "Sexual Dimorphism in Crab Size",
+    x = "Sex",
+    y = "Size (mm)") +
+  scale_y_continuous(limits = c(5, 90), breaks = seq(5, 90, by = 20))+
+  scale_fill_manual(values = c("Male" = "#008B8B", "Female" = "#FFB90F")) + # Custom colors
+  theme_classic() # Clean theme
+
+```
+
+
+# 3. Perform a t-test for each species
+
+```{r}
+#t-test for Hemigrapsus sanguineus
+t.test(Size~Sex, data = ASC)
+
+#t-test for Carcinus maenas
+t.test(Size~Sex, data = GC)
+
+#t-test for Libinia emarginata
+#t.test(Size~Sex, data = LE) test could not be preformed due to lack of females
+
+#t-test for Cancer irroratus
+t.test(Size~Sex, data = CI)
+
+#t-test for Cancer borealis
+t.test(Size~Sex, data = CB)
+```
+# 4. Report your findings
+
+1. The boxplots were close to each other and seemed to indicate no difference in size between males and females. We found no significant differences in mean carapace size between male and female Hemigrapsus sanguineus (t = 1.44, p = 0.15). We fail to reject the null hypothesis.
+
+2. The boxplots were close to each other and seemed to indicate no difference in size between males and females. However, we found significant differences in mean carapace size between male and female Carcinus maenas (t = 2.13, p = 0.03). We reject the null hypothesis.
+
+3. There were only two observations of Libinia emarginata and both were males so a t-test can not be conducted. We can't reject or fail to reject the null hypothesis.
+
+4. The boxplots were close to each other and seemed to indicate no difference in size between males and females. We found no significant differences in mean carapace size between male and female Cancer irroratus (t = -1.68, p = 0.13). We fail to reject the null hypothesis.
+
+5. The boxplots were far apart and seemed to indicate a difference in size between males and females, however there were only two observations for females. We found no significant differences in mean carapace size between male and female Cancer borealis (t = -0.34, p = 0.78). We fail to reject the null hypothesis.
+
+
+----------
+# 1. State the question
+
+Is carapace size and claw size correlated?
+
+
+Null hypothesis (H0): There is no linear relationship between carapace size and claw size
+
+
+Variables: Species (categorical), Carapace size (continuous), Claw size (continuous)
+
+Response: Carapace size
+
+Explanatory: Claw size
+
+# 2. Data exploration
+
+```{r scatters}
+#Hemigrapsus sanguineus graph
+ggplot(ASC, aes(x = Size, y = ClawSize)) +
+  geom_point(color = "blue", size = 3) + # Scatterplot points
+  labs(
+    title = "Relationship Between Carapace Size and Claw Size",
+    x = "Carapace Size (mm)",
+    y = "Claw Size (mm)") +
+  theme_classic() # classic theme for a clean appearance
+
+#Carcinus maenas graph
+ggplot(GC, aes(x = Size, y = ClawSize)) +
+  geom_point(color = "blue", size = 3) + # Scatterplot points
+  labs(
+    title = "Relationship Between Carapace Size and Claw Size",
+    x = "Carapace Size (mm)",
+    y = "Claw Size (mm)") +
+  theme_classic() # classic theme for a clean appearance
+
+#Libinia emarginata graph
+ggplot(LE, aes(x = Size, y = ClawSize)) +
+  geom_point(color = "blue", size = 3) + # Scatterplot points
+  labs(
+    title = "Relationship Between Carapace Size and Claw Size",
+    x = "Carapace Size (mm)",
+    y = "Claw Size (mm)") +
+  theme_classic() # classic theme for a clean appearance
+
+#Cancer irroratus graph
+ggplot(CI, aes(x = Size, y = ClawSize)) +
+  geom_point(color = "blue", size = 3) + # Scatterplot points
+  labs(
+    title = "Relationship Between Carapace Size and Claw Size",
+    x = "Carapace Size (mm)",
+    y = "Claw Size (mm)") +
+  theme_classic() # classic theme for a clean appearance
+
+#Cancer borealis graph
+ggplot(CB, aes(x = Size, y = ClawSize)) +
+  geom_point(color = "blue", size = 3) + # Scatterplot points
+  labs(
+    title = "Relationship Between Carapace Size and Claw Size",
+    x = "Carapace Size (mm)",
+    y = "Claw Size (mm)") +
+  theme_classic() # classic theme for a clean appearance
+
+```
+
+# 3. Perform the pearsons correlation test for each species
+
+```{r}
+#Pearsons Correlation Hemigrapsus sanguineus
+cor.test(ASC$Size, ASC$ClawSize, method = 'pearson')
+
+#Pearsons Correlation Carcinus maenas
+cor.test(GC$Size, GC$ClawSize, method = 'pearson')
+
+#Pearsons Correlation Libinia emarginata
+#cor.test(LE$Size, LE$ClawSize, method = 'pearson') pearson correlation test could not be performed due to not enough observations
+
+#Pearsons Correlation Cancer irroratus
+cor.test(CI$Size, CI$ClawSize, method = 'pearson')
+
+#Pearsons Correlation Cancer borealis
+cor.test(CB$Size, CB$ClawSize, method = 'pearson')
+
+```
+# 4. Report your findings
+
+1. There was a strong, positive, linear relationship in the scatter plot. We found a significant positive correlation between carapace size and claw size for Hemigrapsus sanguineus (r = 0.91, p < 0.001). As carapace size increases, claw size also increases. We reject the null hypothesis. 
+
+2. There was a strong, positive, linear relationship in the scatter plot. We found a significant positive correlation between carapace size and claw size for Carcinus maenas (r = 0.87, p < 0.001). As carapace size increases, claw size also increases. We reject the null hypothesis. 
+
+3. There was no relationship in the scatter plot for Libinia emarginata. We once again could not conduct the test due to not enough observations (n=2). 
+
+4. There was a weak, positive, linear relationship in the scatter plot. We found a significant positive correlation between carapace size and claw size for Cancer irroratus (r = 0.67, p = 0.02). As carapace size increases, claw size also increases. We reject the null hypothesis. 
+
+5. There was a weak, positive, linear relationship in the scatter plot. We found a significant positive correlation between carapace size and claw size for Cancer borealis (r = 0.72, p = 0.03). As carapace size increases, claw size also increases. We reject the null hypothesis. 
+
+
+
+-------
+
+# 1. State the question
+
+Is there an association of number of crab species across zones? 
+
+Null hypothesis: There is no association between crab species and tidal zone
+
+
+Variables: Number of crab species (discrete), Tidal zone (categorical), site (categorical)
+
+Response: Number of crab species
+
+Explanatory: Tidal zone
+
+# 2. Data exploration
+
+```{r contigency table}
+# Fixing the "Erosional" vs. "Erosional " issue
+df3 <- df2
+df4 <- df2
+df5 <- df2
+df6 <- df2
+df7 <- df2
+df3 <- df3 |> filter(Site == "Erosional ") |> mutate(Site = "Erosional")
+df4 <- df4 |> filter(Site == "Erosional")
+df6 <- df6 |> filter(Site == "Generic")
+df7 <- df7 |> filter(Site == "High Biodiversity")
+df5 <- rbind(df3, df4, df6, df7)
+
+# Create the contingency table
+contingency_table <- df5 %>%
+  group_by(Site, Zone) %>%
+  summarize(species_count = n_distinct(Species)) %>%
+  spread(key = Zone, value = species_count, fill = 0)
+
+
+#need to change column to row names
+rownames(contingency_table) <- contingency_table$Site
+
+
+# Remove the 'Site' column as it's now the row names
+contingency_table <- contingency_table[, -1] # in this code, the bracket is saying remove the first column If you were to add a value before the comma, you would remove a *row*
+```
+
+```{r}
+# Graph of Zones
+ggplot(df5, aes(x = Zone, y = n_distinct(Species), fill= Site)) +
+  geom_col() + #Bar graph
+  labs(
+    title = "Crab Species Across Zones",
+    x = "Zone",
+    y = "Species Count") +
+  theme_classic() # classic theme for a clean appearance
+```
+
+# 3. Perform the chi-square test
+
+```{r}
+chisq.test(contingency_table)
+```
+# 4. Report your findings
+
+The graph shows little difference between tidal zones and sites species counts. The only notable difference being the high tidal zone has seemingly less overall species. We found no significant difference in distribution of crab species by zone (X-squared = 0.99, p-value = 0.91). We fail to reject the null hypothesis. 
+

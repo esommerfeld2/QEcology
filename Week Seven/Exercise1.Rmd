@@ -1,0 +1,157 @@
+---
+title: "Exercise 1"
+author: "Ella Sommerfeld"
+date: "2025-03-27"
+output: html_document
+---
+
+
+```{r setup}
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+library(multcomp)
+library(lme4)
+library(nlme)
+library(ggResidpanel)
+library(ggeffects)
+library(lmerTest)
+library(AER)
+library(MASS)
+```
+
+
+# Bring in data
+
+```{r}
+#Bringing in data
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week Seven/Nudibranch.csv")
+```
+
+
+# 1. State the question
+
+Question: How does depth and substrate type effect the presence of Doris pseudoargus (nudibranches)?
+
+Null hypothesis: Depth and substarte type will not effect the presence of nudibranches.
+
+Alternative hypothesis: Depth and/or substrate type will effect the presence of nudibranches.
+
+Variables: Nudibrach presence (binary), depth (continuous), substrate type (categorical), site (categorical)
+
+Response: Nudibrach prescence (binary)
+
+Explanatory: depth (continuous, fixed effect), substrate type (categorical, fixed effect), site (categorical, random effect)
+
+# 2. Data exploration
+
+```{r}
+#Bar plot
+summ <- df |>
+  group_by(substrate) |>
+  summarise(proportion= mean(nudibranch_presence),
+            count = n())
+
+ggplot(summ, aes(x= substrate, y = proportion)) + 
+  geom_bar(stat = "identity") + 
+  labs(x= "Substrate", y= "Proportion of Nudibranch Presence")
+```
+
+```{r}
+#Scatter plot Depth
+ggplot(data= df, aes(x= depth, y = nudibranch_presence)) + 
+  geom_point() + 
+  geom_jitter(height = 0.05, width = 0, alpha = 0.6) +
+  geom_smooth(
+    method = "glm",
+    method.args = list(family= binomial),
+    se = TRUE,
+    color = "red"
+  ) +
+  labs(x= "Depth (m)", y= "Nudibranch Presence")
+```
+
+```{r}
+#Boxplot site
+ggplot(data= df, aes(x= site, y = nudibranch_presence)) + 
+  geom_boxplot() + 
+  labs(x= "Site", y= "Nudibranch Presence")
+```
+
+i.	Are nudibranchs more common at certain depths?
+Yes they are more common at deeper depths.
+
+ii.	How does substrate affect presence?
+Nudibranches are found most commonly on sponges, sometimes on algal turf and rarely on rocks.
+
+iii.	How do the random effects manifest in the data?
+There seems to be some varraition amoung sites versus nudibranch presence with sites 2,5, and 6 having overall lower nudibranch presence.
+
+# 3. Describe the model
+
+## Mathematical model
+We want to model the probability of nudibranch presence (binary: 0 or 1) as a function of depth (continuous) and substrate (categorical: sponge, agal turf, rock).
+$Y_i$ ~ Binomial$(p_i)$ with $logit(p_i) = \beta_0 + \beta_1(depth) + \beta_2(substrate)$ 
+We also want to model the probability of nudibranch presence as a function of depth and substrate with site as a random effect.
+$Y = \beta_0 + \beta_i + \beta_1(depth) + \beta_2(substrate)+ \epsilon$ where $\beta_i$ is site. 
+
+## Model assumptions
+That the response variable is binary: The outcome is 0 or 1, the logit link ensures predictions stay between 0 and 1, the mean-variance relationship: mean > variance, and independent observations. For our variable $\beta_i$ we are assuming it is independent, normally distributed, the mean equals 0 and there is unknown variance.
+
+
+# 4. Fit the model
+
+```{r}
+#Model building
+null_model <- glm(nudibranch_presence ~ 1, family = binomial(link = "logit"), data = df)
+glm_model <- glm(nudibranch_presence ~ depth + substrate, family = binomial(link= "logit"), data = df)
+glmm_model <- glmer(nudibranch_presence ~ depth + substrate + (1|site), family = binomial(link= "logit"), data = df)
+```
+
+
+```{r}
+#Comparing models
+AIC(null_model, glm_model, glmm_model)
+```
+
+AIC interpretation: The best model is the GLM binary model as it has the lowest AIC value at 88.5. 
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your model
+summary(glm_model)
+exp(glm_model$coefficients)
+exp((glm_model$coefficients)-1)*100
+(exp(glm_model$coefficient[2:4]-1)*100)
+summary(glmm_model)
+```
+
+a.	Which predictors are significant?
+All predictors are significant. Depth has positive relationship with crab counts meaning as depth increases so does crab counts (z= 4.16, p < 0.001). All substrates are also statistically significant: rock (z= -2.26, p= 0.02), sponge (z= 3.71, p < 0.001), algal turf (z= -4.30, p < 0.001)
+
+b.	Do the match your hypotheses?
+This means that we reject our null hypothesis. It doesn't quiet match what we expected, the random effect of site had no significant effect on the model. But the rest of the predictors were significant. It is also odd that algal turf doesn't play a bigger role in nudibranch presence; we would expect it to have a more positive effect.
+
+# 6. Predict
+
+```{r}
+#Use ggpredict() or similar (extra.grid() and predict()) and graph each explanatory variables overall prediction for the model 
+pred <- ggpredict(glm_model, terms = c("depth", "substrate"))
+
+ggplot(pred, aes(x=x, y= predicted, color = group)) +
+  geom_line(linewidth = 1) +
+  geom_jitter(
+    data = df,
+    aes(x = depth, y= nudibranch_presence, color= substrate), width = 0, height = 0.05, alpha = 0.5
+  ) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill= group), alpha = 0.2, color = NA, show.lengend = FALSE) +
+  labs(x= "Depth (m)", y = "Predicted Probability of Nudibranch Presence", color = "Substrate", title = "Nudibranch Presence vs. Depth by Substrate")
+```
+
+

@@ -1,0 +1,291 @@
+---
+title: "StarfishGLM"
+author: "Ella Sommerfeld (with help from Chlo, Jack, and Abagail)"
+date: "2025-03-05"
+format: html
+editor: source
+---
+```{r setup}
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+library(multcomp)
+library(lme4)
+library(nlme)
+library(ggResidpanel)
+library(ggeffects)
+library(lmerTest)
+library(AER)
+library(MASS)
+```
+
+
+# Bring in data
+
+```{r}
+#Bringing in data
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week Six/starfish_dataGLM.csv")
+
+#Creating data based on species
+dfforb <- df |> filter(species == "asterias forbesi")
+dfrub <- df |> filter(species == "asterias rubens")
+```
+
+
+# 1. State the question
+
+Question: How do tide pool area, wave exposure, and tide height influence starfish abundance, and do these relationships differ between species?
+
+Null hypothesis: Tide pool area, wave exposure, and tide height do not influence starfish abundance. The relationship does not differ between species.
+
+
+Alternative hypothesis: Tide pool area, wave exposure, and/or tide height do influence starfish abundance. The relationship does differ between species.
+
+
+Variables: Starfish count, species (categorical), tide pool area (continuous), wave exposure (categorical), tide height (continuous) 
+
+
+Response: Starfish count
+
+
+Explanatory: species (categorical), tide pool area (continuous), wave exposure (categorical), tide height (continuous)
+
+
+# 2. Data exploration
+
+```{r}
+#Scatter plot Tide Pool Area
+ggplot(data= df, aes(x= tide_pool_area, y = starfish_count, color = species)) + 
+  geom_point() + 
+  labs(title= "Tide Pool Area vs. Starfish Count by Species", x= "Tide Pool Area", y= "Starfish Count", color = "Species")
+```
+
+```{r}
+#Scatter plot for Tide Height
+ggplot(data= df, aes(x= tide_height, y = starfish_count, color = species)) + 
+  geom_point() + 
+  labs(title= "Tide Pool Area vs. Starfish Count by Species", x= "Tide Height", y= "Starfish Count", color = "Species")
+```
+
+```{r}
+#Boxplot starfish count across wave exposure
+ggplot(data= df, aes(x= starfish_count, y= wave_exposure)) +
+  geom_boxplot() + 
+  labs(title= "Starfish Count Across Wave Exposure", x = "Starfish Count", y= "Wave Exposure")
+```
+
+```{r}
+#Boxplot starfish count across species
+ggplot(data= df, aes(x= starfish_count, y= species)) +
+  geom_boxplot() + 
+  labs(title= "Starfish Count Across Species", x = "Starfish Count", y= "Species")
+```
+
+```{r}
+#Scatter plot Tide Pool Area- facet wrap
+ggplot(data= df, aes(x= tide_pool_area, y = starfish_count)) + 
+  geom_point() + 
+  labs(title= "Tide Pool Area vs. Starfish Count by Species", x= "Tide Pool Area", y= "Starfish Count") +
+  facet_wrap(~species, ncol = 2)
+```
+
+```{r}
+#Scatter plot for Tide Height
+ggplot(data= df, aes(x= tide_height, y = starfish_count)) + 
+  geom_point() + 
+  labs(title= "Tide Pool Area vs. Starfish Count by Species", x= "Tide Height", y= "Starfish Count") +
+  facet_wrap(~species, ncol = 2)
+```
+
+```{r}
+#Boxplot starfish count across wave exposure
+ggplot(data= df, aes(x= starfish_count, y= wave_exposure)) +
+  geom_boxplot() + 
+  labs(title= "Starfish Count Across Wave Exposure", x = "Starfish Count", y= "Wave Exposure") +
+  facet_wrap(~species, nrow = 2)
+```
+
+There is a very weak correlation between tide pool area and starfish count indicating that larger tide pools have more starfish. Wave exposure does appear to affect starfish abundance with exposed areas having more starfish. Tide height does not seem to have an effect on starfish counts. There are slightly more Asterias rubens counted in the study then Asterias forbesi. It seems that tide pool area has a stronger effect on Asteria rubens than Asteria forbesi. Tide height looks like it has no effect on starfish counts for both species. Exposed areas have higher counts of starfish for both Asterias forbesi and Asteria rubens. 
+
+# 3. Describe the model
+
+## Mathematical model
+
+We are modeling the number of starfish as a function of wave exposure, tide height, and tide pool area for each species. We will also create a model in which species is a predictor. For each species we will create a GLM with a poisson error distribution (link function log), a GLM with a negative binomial distribution (link function log), and a linear model with a gaussain error distribution. All models have the same linear predictor $N_i = \beta_0 + \beta_1(wave_exposure) + \beta_2(tide height) +\beta_3(tide pool area)$. Then when we model species as a predictor we will create a GLM with a poisson error distribution (link function log), a GLM with a negative binomial distribution (link function log), and a linear model with a gaussain error distribution. All models have the same linear predictor $N_i = \beta_0 + \beta_1(wave_exposure) + \beta_2(tide height) +\beta_3(tide pool area) + \beta_4 (species)$.
+
+## Model assumptions
+Assumptions for linear model:
+The residuals are normally distributed, there is constant variance, observations are independent, and the predictors are measured without error.
+
+Assumption for Poisson model:
+Response variable must be in count form, non-negative mean, the mean equals the variance, independent observations.
+
+Assumptions for negative binomial model:
+Response variable must be in count form, non-negative mean, the mean is less than the variance, independent observations.
+
+# 4. Fit the model
+
+```{r}
+#Model building for forbesi
+
+#Linear model
+lmforb <- lm(starfish_count ~ tide_pool_area + wave_exposure + tide_height, data = dfforb)
+
+#Poisson model
+glmPforb <- glm(starfish_count ~ tide_pool_area + wave_exposure + tide_height, family = poisson(link = "log"), data = dfforb)
+
+#Checks for overdispersion
+mean(dfforb$starfish_count)
+var(dfforb$starfish_count)
+var(dfforb$starfish_count)/mean(dfforb$starfish_count)
+dispersiontest(glmPforb)
+
+#Negative binomial
+glmNBforb <- glm.nb(starfish_count ~ tide_pool_area + wave_exposure + tide_height, data = dfforb)
+```
+
+```{r}
+#Model building for rubens
+
+#Linear model
+lmrub <- lm(starfish_count ~ tide_pool_area + wave_exposure + tide_height, data = dfrub)
+
+#Poisson model
+glmPrub <- glm(starfish_count ~ tide_pool_area + wave_exposure + tide_height, family = poisson(link = "log"), data = dfrub)
+
+#Checks for overdispersion
+mean(dfrub$starfish_count)
+var(dfrub$starfish_count)
+var(dfrub$starfish_count)/mean(dfrub$starfish_count)
+dispersiontest(glmPrub)
+
+#Negative binomial
+glmNBrub <- glm.nb(starfish_count ~ tide_pool_area + wave_exposure + tide_height, data = dfrub)
+```
+
+```{r}
+#Model building for both
+
+#Linear model
+lmall <- lm(starfish_count ~ tide_pool_area + wave_exposure + tide_height + species, data = df)
+
+#Poisson model
+glmPall <- glm(starfish_count ~ tide_pool_area + wave_exposure + tide_height + species, family = poisson(link = "log"), data = df)
+
+#Checks for overdispersion
+mean(df$starfish_count)
+var(df$starfish_count)
+var(df$starfish_count)/mean(df$starfish_count)
+dispersiontest(glmPall)
+
+#Negative binomial
+glmNBall <- glm.nb(starfish_count ~ tide_pool_area + wave_exposure + tide_height + species, data = df)
+```
+
+```{r}
+#Is species important?
+#Linear model
+lmalls <- lm(starfish_count ~ tide_pool_area + wave_exposure + tide_height, data = df)
+
+#Poisson model
+glmPalls <- glm(starfish_count ~ tide_pool_area + wave_exposure + tide_height, family = poisson(link = "log"), data = df)
+
+#Checks for overdispersion
+mean(df$starfish_count)
+var(df$starfish_count)
+var(df$starfish_count)/mean(df$starfish_count)
+dispersiontest(glmPalls)
+
+#Negative binomial
+glmNBalls <- glm.nb(starfish_count ~ tide_pool_area + wave_exposure + tide_height, data = df)
+```
+
+```{r}
+#Comparing models
+AIC(lmforb, glmPforb, glmNBforb)
+AIC(lmrub, glmPrub, glmNBrub)
+AIC(lmall, glmPall, glmNBall, lmalls, glmPalls, glmNBalls)
+```
+
+AIC interpretation:
+For the Asterias forbesi the best model was the negative binomial model as it had the lowest AIC value of 1624. The poisson model showed overdisperson (z= 7.9, p= < 0.001) and had the highest AIC model (AIC= 2332). The same thing was true for the models for Asterias rubens. The model with the best AIC was the negative binomial (AIC = 1746) and the poisson model showed significant overdispersion (z= 5.9, p= <0.001). Finally the model with species showed that species should be included in the final model and the negative binomial model had the lowest AIC value (AIC = 3365). It also showed that the data was significantly overdispersed (z= 8.3, p= <0.001).
+
+## Check fit of the model
+
+```{r}
+#use resid_panel()/autoplot() to check the fit of your models
+resid_panel(lmforb, smoother = TRUE, qqbands = TRUE)
+resid_panel(glmPforb, smoother = TRUE, qqbands = TRUE)
+autoplot(glmNBforb)
+resid_panel(lmrub, smoother = TRUE, qqbands = TRUE)
+resid_panel(glmPrub, smoother = TRUE, qqbands = TRUE)
+autoplot(glmNBrub)
+resid_panel(lmall, smoother = TRUE, qqbands = TRUE)
+resid_panel(glmPall, smoother = TRUE, qqbands = TRUE)
+autoplot(glmNBall)
+resid_panel(lmalls, smoother = TRUE, qqbands = TRUE)
+resid_panel(glmPalls, smoother = TRUE, qqbands = TRUE)
+autoplot(glmNBalls)
+```
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your model
+summary(glmNBforb)
+summary(glmNBrub)
+summary(glmNBall)
+```
+
+Describe:
+1) Which predictors are significant?
+For Asterias forbesi using the negative binomial model:
+Tide pool area (z= 4.7, p= <0.001), wave exposure (z= -7.0, p= <0.001), and tide height (z= 2.7, p= 0.006) are all significant predictors of starfish abundance.
+
+For Asterias forbesi using the negative binomial model:
+Tide pool area (z= 4.2, p= <0.001), wave exposure (z= -6.4, p= <0.001), and tide height (z= 2.7, p= 0.007) are all significant predictors of starfish abundance.
+
+For both species using the negative binomial model:
+Tide pool area (z= 6.2, p= <0.001), wave exposure (z= -9.5, p= <0.001), tide height (z= 3.8, p= <0.001), and species (z= 5.2, p = <0.001) are all significant predictors of starfish abundance.
+
+2) Do the effects of tide pool area, wave exposure, and tide height match your hypotheses?
+The effects are not as strong as a predicted. I thought that wave exposure would have a strong effect, tide pool area a weak effect, and tide height to have no effect. But in actuality all predictors were highly significant. 
+
+3) Why might the Negative Binomial model be preferred over the Poisson or linear model for these data?
+The data are highly overdisspersed. In all models the p-value of the overdispersion test was highly significant. Additionally when looking at the mean and variance it was clear that the variance was much higher than the mean. So a model like Negative Binomial where one of the assumption is that the variance is greater than the mean works much better than Poisson which assumes the mean equals the variance. 
+
+#6. Predict
+
+```{r}
+#Use ggpredict() or similar (extra.grid() and predict()) and graph each explanatory variables overall prediction for the model 
+#Tidal Height
+pred.test.th <- ggpredict(glmNBall, terms = c("tide_height"))
+ggpred.test.th <- ggplot(data = pred.test.th, aes(x = x, y = predicted)) +
+  geom_ribbon(aes(ymin= conf.low, ymax = conf.high), fill = "lightgrey", alpha = 0.3) +
+  geom_point(data = df,
+             aes(x = tide_height, y = starfish_count, color = species), alpha = 0.5) +
+  geom_line(linewidth=1, color = "black") +
+  theme_bw() +
+  labs(x = "Tide Height", y= "Starfish Counts", color = "Species")
+
+print(ggpred.test.th)
+```
+
+```{r}
+#Tide Pool Area
+pred.test.tpa <- ggpredict(glmNBall, terms = c("tide_pool_area"))
+ggpred.test.tpa <- ggplot(data = pred.test.tpa, aes(x = x, y = predicted)) +
+  geom_ribbon(aes(ymin= conf.low, ymax = conf.high), fill = "lightgrey", alpha = 0.3) +
+  geom_point(data = df,
+             aes(x = tide_pool_area, y = starfish_count, color = species), alpha = 0.5) +
+  geom_line(linewidth=1, color = "black") +
+  theme_bw() +
+  labs(x = "Tide Pool Area", y= "Starfish Counts", color = "Species")
+
+print(ggpred.test.tpa)
+```
+

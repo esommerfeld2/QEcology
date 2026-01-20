@@ -1,0 +1,234 @@
+---
+title: "Exercise 2"
+author: "Ella Sommerfeld"
+date: "2025-03-27"
+output: html_document
+---
+```{r setup}
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+library(multcomp)
+library(lme4)
+library(nlme)
+library(ggResidpanel)
+library(ggeffects)
+library(lmerTest)
+library(AER)
+library(MASS)
+library(pscl)
+library(glmmTMB)
+library(DHARMa)
+```
+
+
+# Bring in data
+
+```{r}
+#Bringing in data
+here<-here::here
+df2 <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week Seven/hermit2.csv")
+df2$Site <- factor(df2$Site)
+```
+
+
+# 1. State the question
+
+Question: How do sea grass density, depth, and habitat suitability (for zero inflation) influence hermit crab abundance, and does incorporating random effects for site and quadrat improve model performance?
+
+Null hypothesis: Sea grass density, depth, and habitat suitability do not influence hermit crab abundance and incorporating random effects for site and quadrat don't improve model performance.
+
+Alternative hypothesis: Sea grass density, depth, and/or habitat suitability do influence hermit crab abundance and/or incorporating random effects for site and quadrat does improve model performance.
+
+Variables: Hermit Crab Count: (Count), Sea Grass Density: (Continuous: density of sea grass in the area (e.g., 0–10 units)), Depth: (Continuous water depth (in meters), Site: (Categorical: site 1 - 10), Sampling Quadrat: (Categorical), Habitat Suitability: (Binary) Indicator of whether the habitat is suitable (1 = suitable, 0 = unsuitable); unsuitable habitats are expected to have a higher probability of structural zeros in hermit crab counts.
+
+Response: Hermit Crab Count (Count)
+
+Explanatory: Sea Grass Density (Continuous, fixed effect), Depth (Continuous, fixed effect) Site (Categorical, random effect), Sampling Quadrat (Categorical, random effect), Habitat Suitability (Binary, fixed effect)
+
+# 2. Data exploration
+
+```{r}
+#Scatterplot
+ggplot(data= df2, aes(x= depth_m, y = crabs)) + 
+  geom_point() + 
+  labs(x= "Depth (m)", y= "Crab Count")
+```
+
+```{r}
+#Scatterplot
+ggplot(data= df2, aes(x= sea_grass, y = crabs)) + 
+  geom_point() + 
+  labs(x= "Sea Grass Density", y= "Crab Count")
+```
+
+```{r}
+#Boxplot
+ggplot(data = df2, aes(x= Site, y= crabs)) +
+  geom_boxplot() +
+  labs(x= "Site", y= "Crab Count")
+```
+
+i.	Do higher sea grass densities correspond to higher counts?
+Yes it looks like higher sea grass densities lead to higher crab counts.
+
+ii.	Does depth show a clear trend with crab counts?
+Not really. There might be a trend showing that shallower depths have higher crab counts. 
+
+iii.	How do the random effects (site/quadrat) manifest in the data?
+It looks like there is variation of crab counts by site. 
+
+# 3. Describe the model
+
+## Mathematical model
+We want to model the count of crabs as a function of sea grass densities, depth, and habitat suitability. However, because the habitat suitability variable is zero inflated we include a separate process for these "structural zeros."
+Linear Predictor: $n_i = \beta_0 + \beta_1(depth) + \beta_2(sea grass density) + \beta_3(habitat suitability)$ 
+Error distribution (we are testing four): Poisson, Negative binomail, poisson zero inflated, and negative binomail zero inflated.
+Link function: $\mu_i = e^n$
+
+
+We also want to model the count of crabs as a function of sea grass densities, depth, and habitat suitability with site and/or quadrat as a random effect.
+$Y = \beta_0 + \beta_i + \beta_1(depth) + \beta_2(sea grass density) + \beta_3(habitat suitability) + \epsilon$ where $\beta_i$ is site. 
+$Y = \beta_0 + \beta_i + \beta_1(depth) + \beta_2(sea grass density) + \beta_3(habitat suitability) + \epsilon$ where $\beta_i$ is quadrat.
+
+$Y = (\beta_0 + \beta_i + \beta_ij) + \beta_1(depth) + \beta_2(sea grass density)+ \beta_3(habitat suitability)+ \epsilon$ where $\beta_i$ is site and $\beta_ij$ is quadrat.
+
+## Model assumptions
+For our poisson model we assume we have count data, mean ≈ variance, and independent observations. For our negative binomial model we assume we have count data, mean < variance, and independent observations. For our variable $\beta_i$ we are assuming it is independent, normally distributed, the mean equals 0 and there is unknown variance. For our zero inflation models we assume there is zero inflation: excess zeros present.
+
+# 4. Fit the model
+
+```{r}
+#Model building
+
+#Null
+null_model <- glm(crabs ~ 1, data = df2)
+
+#Poisson
+pois_model <- glm(crabs ~ depth_m + sea_grass + suitable_habitat, family = poisson, data = df2)
+dispersiontest(pois_model) #see overdisperson go to negative binomial model
+
+#Negative Binomial
+nb_model <- glm.nb(crabs ~ depth_m + sea_grass + suitable_habitat, data = df2)
+
+#Poisson 0 inflated
+zip_pois_model <- zeroinfl(crabs ~ depth_m + sea_grass + suitable_habitat | suitable_habitat, data= df2, dist= "poisson")
+E2 <- resid(zip_pois_model, type = "pearson")
+N <- nrow(df2)
+p <- length(coef(zip_pois_model))
+sum(E2^2) / (N-p) #see overdispersion go to negative binomial model
+
+#Negative Binomial 0 inflated
+zip_nb_model <- zeroinfl(crabs ~ depth_m + sea_grass + suitable_habitat | suitable_habitat, data = df2, dist= "negbin")
+E2 <- resid(zip_nb_model, type = "pearson")
+N <- nrow(df2)
+p <- length(coef(zip_nb_model))
+sum(E2^2) / (N-p) 
+
+#Negative Binomial 0 inflated random effect Site
+glmm_nb_zero_site <- glmmTMB(crabs ~ depth_m + sea_grass+ (1|Site), ziformula = ~suitable_habitat, family = nbinom2, data = df2)
+
+#Negative Binomial 0 inflated random effect Site + quadrat
+glmm_nb_zero_sitequad <- glmmTMB(crabs ~ depth_m + sea_grass+ (1|Site/quadrat), ziformula = ~suitable_habitat, family = nbinom2, data = df2)
+
+#Might be better- negative binomial, no suitable habitat
+nb_model2 <- glm.nb(crabs ~ depth_m + sea_grass, data = df2)
+
+#No zero inflation, with site
+glmm_nb_site <- glmmTMB(crabs ~ depth_m + sea_grass + (1|Site), family = nbinom2, data = df2)
+E2 <- resid(glmm_nb_site, type = "pearson")
+N <- nrow(df2)
+p <- length(coef(glmm_nb_site))
+sum(E2^2) / (N-p) 
+
+```
+
+
+```{r}
+#Comparing models
+AIC(null_model, pois_model, nb_model, zip_pois_model, zip_nb_model, glmm_nb_zero_site, glmm_nb_zero_sitequad, nb_model2, glmm_nb_site)
+```
+
+AIC interpretation: The best model is a negative binomial generalized mixed model with depth and sea grass density as predictors and site as a random effect as the AIC value is the lowest (AIC = 839.78). 
+
+## Model Assumptions and Dispersion
+```{r}
+resid_panel(null_model, smoother = TRUE, qqbands = TRUE)
+resid_panel(pois_model, smoother = TRUE, qqbands = TRUE)
+dispersiontest(pois_model) #see overdisperson go to negative binomial model
+autoplot(nb_model)
+E2 <- resid(zip_pois_model, type = "pearson")
+N <- nrow(df2)
+p <- length(coef(zip_pois_model))
+sum(E2^2) / (N-p) #see overdispersion go to negative binomial model
+E2 <- resid(zip_nb_model, type = "pearson")
+N <- nrow(df2)
+p <- length(coef(zip_nb_model))
+sum(E2^2) / (N-p) 
+output <- simulateResiduals(fittedModel = glmm_nb_zero_site)
+plot(output)
+E2 <- resid(glmm_nb_zero_site, type = "pearson")
+N <- nrow(df2)
+p <- length(coef(glmm_nb_zero_site))
+sum(E2^2) / (N-p) 
+output <- simulateResiduals(fittedModel = glmm_nb_zero_sitequad)
+plot(output)
+E2 <- resid(glmm_nb_zero_sitequad, type = "pearson")
+N <- nrow(df2)
+p <- length(coef(glmm_nb_zero_sitequad))
+sum(E2^2) / (N-p) 
+autoplot(nb_model2)
+output <- simulateResiduals(fittedModel = glmm_nb_zero_sitequad)
+plot(output)
+```
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your model
+summary(glmm_nb_zero_site)
+summary(glmm_nb_site)
+```
+
+a.	Which predictors are significant?
+The second to best model which included suitable habitat as a predictor confirmed that suitable habitat was not a significant predictor of crab counts (z= -0.004, p = 0.997). In our final model depth (z= -4.55, p < 0.001) and sea grass density (z= 4.86, p < 0.001) are significant predictors of crab counts. Additionally site is an alright random effect (variance = 0.18, standard dev = 0.42). 
+
+b.	Do the match your hypotheses?
+This means we reject our null hypothesis. This was not what I was expecting as our final model didn't use a zero inflation model!
+
+c.	Why is the model you choose preferred over the other models (aside from having lower AIC) 
+Aside from having a lower AIC our dispersion statistic was close to one at 0.94. It also includes less variables than our runner up model as it dropped suitable habitat. 
+ 
+# 6. Predict
+
+```{r}
+#Use ggpredict() or similar (extra.grid() and predict()) and graph each explanatory variables overall prediction for the model 
+pred.test.tpa <- ggpredict(glmm_nb_zero_site, terms = c("depth_m"))
+ggpred.test.tpa <- ggplot(data = pred.test.tpa, aes(x = x, y = predicted)) +
+  geom_ribbon(aes(ymin= conf.low, ymax = conf.high), fill = "lightgrey", alpha = 0.3) +
+  geom_point(data = df2,
+             aes(x = depth_m, y = crabs), alpha = 0.5) +
+  geom_line(linewidth=1, color = "black") +
+  theme_bw() +
+  labs(x = "Depth (m)", y= "Crab Counts")
+
+print(ggpred.test.tpa)
+```
+
+```{r}
+#Use ggpredict() or similar (extra.grid() and predict()) and graph each explanatory variables overall prediction for the model 
+pred.test.tpa <- ggpredict(glmm_nb_zero_site, terms = c("sea_grass"))
+ggpred.test.tpa <- ggplot(data = pred.test.tpa, aes(x = x, y = predicted)) +
+  geom_ribbon(aes(ymin= conf.low, ymax = conf.high), fill = "lightgrey", alpha = 0.3) +
+  geom_point(data = df2,
+             aes(x = sea_grass, y = crabs), alpha = 0.5) +
+  geom_line(linewidth=1, color = "black") +
+  theme_bw() +
+  labs(x = "Sea Grass Density", y= "Crab Counts")
+
+print(ggpred.test.tpa)
+```

@@ -1,0 +1,131 @@
+---
+title: "Bad AICs"
+author: "Ella Sommerfeld"
+date: "2025-05-07"
+output: html_document
+---
+```{r}
+
+```
+
+
+```{r}
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Final Project/ERA butterflies.csv")
+```
+
+```{r}
+#Load in new data
+sheet_url <- "https://docs.google.com/spreadsheets/d/1w21KxH3wbLnujfP-sORp8lPV5AkbcMD8hmXzA5I-9DE/edit?usp=sharing"
+butterfly_types <- read_sheet(sheet_url)
+```
+
+```{r}
+butterfly_types <- clean_names(butterfly_types)
+#butterfly_types <- butterfly_types|>
+  #select(scientific_name, family, subfamily, specialist_vs_generalist)
+
+#Making the new new data frame
+df_butterflies_types <- df |> inner_join(butterfly_types, by = join_by(ScientificName == scientific_name))
+
+#Creating new data frame
+df_butterflies_types <- df_butterflies_types |>
+  group_by(Segment, Season, Year, Vegetation, family, specialist_vs_generalist) |>
+  summarise(
+    Count = n()
+  )
+```
+
+```{r}
+#Adding variable to New Data Frame
+df_butterflies_types <- df_butterflies_types |>
+ mutate(Site = case_when(
+    Segment == "Duralde1" ~ "Rural", 
+    Segment == "Duralde2" ~ "Rural",
+    Segment == "Duralde3" ~ "Rural", 
+    Segment == "Duralde4" ~ "Rural", 
+    Segment == "Duralde5" ~ "Rural", 
+    Segment == "Duralde6" ~ "Rural", 
+    Segment == "Duralde7" ~ "Rural", 
+    Segment == "Duralde8" ~ "Rural", 
+    Segment == "Duralde9" ~ "Rural", 
+    Segment == "Duralde10" ~ "Rural", 
+    Segment == "Duralde11" ~ "Rural", 
+    Segment == "Duralde12" ~ "Rural", 
+    Segment == "Duralde13" ~ "Rural", 
+    Segment == "Duralde14" ~ "Rural", 
+    Segment == "Eunice1" ~ "Urban", 
+    Segment == "Eunice2" ~ "Urban", 
+    Segment == "Eunice3" ~ "Urban", 
+    Segment == "Eunice4" ~ "Urban"
+  ))
+
+#Removing blank and NA values
+df_butterflies_types<- df_butterflies_types |>
+  filter(!Vegetation == "" & !is.na(Vegetation)) |>
+  filter(!Season == "" & !is.na(Season))
+
+#Recoding Generalist/Specalist 
+df_butterflies_types$specialist_vs_generalist <-factor(df_butterflies_types$specialist_vs_generalist, levels = c("specialist 1", "specialist 2", "generalist"))
+```
+
+```{r}
+#Null
+null_model2 <- glm(Count ~ 1, data = df_butterflies_types)
+
+#Poisson
+pois_model2 <- glm(Count ~ Vegetation + Season + family + specialist_vs_generalist, family = poisson, data = df_butterflies_types)
+summary(pois_model2)
+
+dispersiontest(pois_model2) #see overdisperson go to negative binomial model
+#Negative Binomial
+nb_model2 <- glm.nb(Count ~ Vegetation+ Season + family + specialist_vs_generalist, data = df_butterflies_types)
+summary(nb_model2)
+E2 <- resid(nb_model2, type = "pearson")
+N <- nrow(df_butterflies_types)
+p <- length(coef(nb_model2))
+sum(E2^2) / (N-p) 
+glmm_nb_site2 <- glmmTMB(Count ~ Vegetation + Season + family + specialist_vs_generalist+ (1|Site), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_site2)
+glmm_nb_year2 <- glmmTMB(Count ~ Vegetation + Season + family + specialist_vs_generalist + (1|Year), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_year2)
+#Negative Binomial Random Effects Site and Year
+glmm_nb_site_year2 <- glmmTMB(Count ~ Vegetation + Season + family + specialist_vs_generalist+ (1|Site) + (1|Year), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_site_year2)
+#Dropping Specialist/Generalist term, never significant
+#Poisson
+pois_model3 <- glm(Count ~ Vegetation + Season + family, family = poisson, data = df_butterflies_types)
+summary(pois_model3)
+dispersiontest(pois_model3) #see overdisperson go to negative binomial model
+nb_model3 <- glm.nb(Count ~ Vegetation+ Season + family, data = df_butterflies_types)
+summary(nb_model3)
+E2 <- resid(nb_model3, type = "pearson")
+N <- nrow(df_butterflies_types)
+p <- length(coef(nb_model3))
+sum(E2^2) / (N-p) 
+#Negative Binomial Random Effects Site
+glmm_nb_site3 <- glmmTMB(Count ~ Vegetation + Season + family + (1|Site), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_site3)
+#Negative Binomial Random Effects Year
+glmm_nb_year3 <- glmmTMB(Count ~ Vegetation + Season + family + (1|Year), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_year3)
+#Negative Binomial Random Effects Site and Year
+glmm_nb_site_year3 <- glmmTMB(Count ~ Vegetation + Season + family + (1|Site) + (1|Year), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_site_year3)
+#Trying to make site model better
+glmm_nb_site4 <- glmmTMB(Count ~ Vegetation + Season + (1|Site), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_site4)
+glmm_nb_site5 <- glmmTMB(Count ~ Vegetation + family + (1|Site), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_site2)
+glmm_nb_site6 <- glmmTMB(Count ~ Season + family + (1|Site), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_site6)
+glmm_nb_site7 <- glmmTMB(Count ~ Season + (1|Site), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_site7)
+glmm_nb_site8 <- glmmTMB(Count ~ family + (1|Site), family = nbinom2, data = df_butterflies_types)
+summary(glmm_nb_site8)
+```
+
+```{r}
+AIC(null_model2, pois_model2, nb_model2, glmm_nb_site2, glmm_nb_year2, glmm_nb_site_year2, pois_model3, nb_model3, glmm_nb_site3, glmm_nb_year3, glmm_nb_site_year3, glmm_nb_site4, glmm_nb_site5, glmm_nb_site6, glmm_nb_site7, glmm_nb_site8)
+```
+

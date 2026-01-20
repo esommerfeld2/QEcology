@@ -1,0 +1,145 @@
+---
+title: "FirstLook"
+author: "Ella Sommerfeld"
+date: "2025-04-17"
+output: html_document
+---
+```{r}
+library(tidyverse)
+library(lmerTest)
+library(ggResidpanel)
+library(ggeffects)
+library(lmerTest)
+library(AER)
+library(MASS)
+library(pscl)
+library(glmmTMB)
+library(DHARMa)
+```
+
+```{r}
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Final Project/ERA butterflies.csv")
+unique(df$CommonName)
+unique(df$Segment)
+```
+
+# Data Exploration
+
+```{r}
+df |>
+  filter(!is.na(Vegetation) & !Vegetation == "") |>
+ggplot(aes(x=Vegetation, y= Count)) +
+  geom_boxplot()
+
+```
+
+```{r}
+df$Year <- factor(df$Year)
+ggplot(data = df, aes(x=Year, y= Count)) +
+  geom_boxplot()
+```
+
+```{r}
+df |>
+  filter(!Season == "") |>
+ggplot(aes(x= Season, y = Count)) +
+  geom_boxplot()
+```
+
+# Recoding of Site
+```{r}
+df <- df |>
+ mutate(Site = case_when(
+    Segment == "Duralde1" ~ "Rural", 
+    Segment == "Duralde2" ~ "Rural",
+    Segment == "Duralde3" ~ "Rural", 
+    Segment == "Duralde4" ~ "Rural", 
+    Segment == "Duralde5" ~ "Rural", 
+    Segment == "Duralde6" ~ "Rural", 
+    Segment == "Duralde7" ~ "Rural", 
+    Segment == "Duralde8" ~ "Rural", 
+    Segment == "Duralde9" ~ "Rural", 
+    Segment == "Duralde10" ~ "Rural", 
+    Segment == "Duralde11" ~ "Rural", 
+    Segment == "Duralde12" ~ "Rural", 
+    Segment == "Duralde13" ~ "Rural", 
+    Segment == "Duralde14" ~ "Rural", 
+    Segment == "Eunice1" ~ "Urban", 
+    Segment == "Eunice2" ~ "Urban", 
+    Segment == "Eunice3" ~ "Urban", 
+    Segment == "Eunice4" ~ "Urban"
+  ))
+
+df_total_butterflies <- df |>
+  group_by(Segment, Season, Year, Vegetation) |>
+  summarise(
+    Count = n()
+  )
+```
+
+# New Data Exploration
+
+```{r}
+df_total_butterflies |>
+  filter(!is.na(Vegetation) & !Vegetation == "") |>
+ggplot(aes(x=Vegetation, y= Count)) +
+  geom_boxplot()
+
+```
+
+```{r}
+df_total_butterflies$Year <- factor(df_total_butterflies$Year)
+ggplot(data = df_total_butterflies, aes(x=Year, y= Count)) +
+  geom_boxplot()
+```
+
+```{r}
+df_total_butterflies |>
+  filter(!Season == "") |>
+ggplot(aes(x= Season, y = Count)) +
+  geom_boxplot()
+```
+
+
+# ANOVA
+```{r}
+ANOVAV <- aov(Count ~ Vegetation, data = df_total_butterflies)
+summary(ANOVAV)
+ANOVAS <- aov(Count ~ Season, data = df_total_butterflies)
+summary(ANOVAS)
+ANOVAY <- aov(Count ~ Year, data = df_total_butterflies)
+summary(ANOVAY)
+```
+
+
+# GLMM
+```{r}
+#Null
+null_model <- glm(Count ~ 1, data = df)
+
+#Poisson
+pois_model <- glm(Count ~ Vegetation + Season, family = poisson, data = df)
+dispersiontest(pois_model) #see overdisperson go to negative binomial model
+
+#Negative Binomial
+nb_model <- glm.nb(Count ~ Vegetation+ Season, data = df)
+summary(nb_model)
+
+#Negative Binomial with Segment
+glmm_nb_site <- glmmTMB(Count ~ Vegetation + Season + (1|Segment), family = nbinom2, data = df)
+E2 <- resid(glmm_nb_site, type = "pearson")
+N <- nrow(df2)
+p <- length(coef(glmm_nb_site))
+sum(E2^2) / (N-p) #Don't remember what this means
+
+#Negative Binomial with Site
+glmm_nb_site <- glmmTMB(Count ~ Vegetation + Season + (1|Site), family = nbinom2, data = df)
+E2 <- resid(glmm_nb_site, type = "pearson")
+N <- nrow(df2)
+p <- length(coef(glmm_nb_site))
+sum(E2^2) / (N-p) #Don't remember what this means
+
+
+```
+

@@ -1,0 +1,254 @@
+---
+title: "Horseshoe ANCOVA"
+author: "Ella Sommerfeld (with help from Abagail, Chlo, and Jack)"
+output: html_document
+date: "2025-02-19"
+---
+
+
+```{r setup}
+library(here)
+library(readr)
+library(ggfortify)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+library(multcomp)
+```
+
+
+# Bring in data
+
+```{r}
+here<-here::here
+df <- read.csv("/Users/ellasommerfeld/Documents/QEcology/Week Four/HorseshoeANCOVA.csv")
+df$Habitat <- factor(df$Habitat)
+df$SamplingMonth <- factor(df$SamplingMonth)
+```
+
+## Question One
+# 1. State the question
+
+Question: 1.	Does habitat affect egg production after controlling for carapace width? 
+
+Null hypothesis: 
+Habitat has no affect on egg production after controlling for carapace width.
+
+
+Alternative hypothesis:
+Habitat has an affect on egg production after controlling for carapace width.
+
+Variables: habitat (categorical), egg production (continuous), carapace width (continuous)
+
+Response: egg production (continuous)
+
+Explanatory: habitat (categorical), carapace width (continuous)
+
+# 2. Data exploration
+
+```{r}
+#box plots
+ggplot(data= df, aes(x= Eggs, color= Habitat)) +
+  geom_boxplot() + labs(title= "Egg production by Habitat",
+                         x = "Egg Production")
+
+#scatterplot
+ggplot(data= df, aes(x= CarapaceWidth, y = Eggs, color = Habitat)) + 
+  geom_point() + labs(title= "Carapace Width by Egg Production", x = "Carapace Width", y= "Egg Production")
+```
+
+The boxplot shows that sandy habitats seems to have higher egg production rates than rocky habitats. While the scatter plot shows a linear relationship between carapace width and egg production for both rocky and sandy habitats. It also shows that egg production seems to be slightly higher for sandy populations. 
+
+# 3. Describe the model
+
+## Mathematical model
+
+The mathematical model for the one way ANCOVA is $Y_i = \beta_0 + \beta_1x + +\beta_2xc + \epsilon_i$ where $\Y_i$ is the egg production, $\beta_0$ is the intercept (baseline carapace width), $\beta_1$ effect of habitat, $\beta_2$ effect of carapace width, and $\epsilon_i$ is the random error. Egg production has different average values for different habitats, after adjusting for carapace width.
+
+## Model assumptions
+
+The assumption are normally distributed data, homogeneity of variance (equal variance across groups), independent observations, and linear relationship between the dependent variable and the covariate.
+
+# 4. Fit the model
+
+```{r}
+#build your ANCOVAs here
+hab_one_way <- lm(Eggs ~ CarapaceWidth + Habitat, data = df)
+tuk_hab_one_way <- glht(hab_one_way, linfct= mcp(Habitat = "Tukey"))
+```
+
+## Check fit of the models
+
+```{r}
+#use autoplot to check the fit of your models
+autoplot(hab_one_way)
+```
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your models
+summary(hab_one_way)
+summary(tuk_hab_one_way)
+```
+
+Describe:
+1) What relationship is occurring between the variables that is significant
+All explanatory variables have statistically significant relationships with egg production.
+
+2) Interpretation: What does the pvalue and t value tell us about the relationship?
+
+As carapace width has a p-value less than 0.05 it has a statistically significant relationship to egg production (p = less than 0.001, t= 12.7). Rocky habitats also have a statistically significant relationship to egg production (p = less than 0.001, t = 5.29). Sandy Habitats also have a statistically significant relationship to egg production (p = less than 0.001, t = 13.9). Additionally from the Tukey's test we can see that the difference between sandy and rocky habitats is statistically significant (p= less than 0.001, t= 13.9). Therefore we reject the null hypothesis that there isn't a statistically significant relationship between habitat and egg production after controlling for carapace size. 
+
+
+## Question Two
+# 1. State the question
+
+Question: 2.	Does sampling month affect egg production after controlling for carapace width? 
+
+Null hypothesis: 
+Sampling month has no affect on egg production after controlling for carapace width.
+
+
+Alternative hypothesis:
+Sampling month has an affect on egg production after controlling for carapace width.
+
+Variables: sampling month (categorical), egg production (continuous), carapace width (continuous)
+
+Response: egg production (continuous)
+
+Explanatory: sampling month (categorical), carapace width (continuous)
+
+# 2. Data exploration
+
+```{r}
+#box plots
+ggplot(data= df, aes(x= SamplingMonth, y= Eggs)) +
+  geom_boxplot() + labs(title= "Egg production by Sampling Month", x= "Sampling Month",
+                         y = "Egg Production") + scale_x_discrete(limits = c("April", "May", "June", "July", "August"))
+
+#scatterplot
+ggplot(data= df, aes(x= CarapaceWidth, y = Eggs, color = SamplingMonth)) + 
+  geom_point() + labs(title= "Carapace Width by Egg Production", x = "Carapace Width", y= "Egg Production", color = "Sampling Month")
+```
+
+The boxplot shows that egg production does seem to vary based on month. The scatterplot shoes that there is a linear relationship between carapace width and egg production though it is less clear if egg production does vary by month.
+
+# 3. Describe the model
+
+## Mathematical model
+
+The mathematical model for the one way ANCOVA is $Y_i = \beta_0 + \beta_1x + +\beta_2xc + \epsilon_i$ where $\Y_i$ is the egg production, $\beta_0$ is the intercept (baseline carapace width), $\beta_1$ effect of sampling month, $\beta_2$ effect of carapace width, and $\epsilon_i$ is the random error. Egg production has different average values for different sampling months, after adjusting for carapace width.
+
+## Model assumptions
+
+The assumption are normally distributed data, homogeneity of variance (equal variance across groups), independent observations, and linear relationship between the dependent variable and the covariate.
+
+# 4. Fit the model
+
+```{r}
+#build your ANCOVAs here
+mon_one_way <- lm(Eggs ~ CarapaceWidth + SamplingMonth, data = df)
+tuk_mon_one_way <- glht(mon_one_way, linfct= mcp(SamplingMonth = "Tukey"))
+```
+
+## Check fit of the models
+
+```{r}
+#use autoplot to check the fit of your models
+autoplot(mon_one_way)
+```
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your models
+summary(mon_one_way)
+summary(tuk_mon_one_way)
+```
+
+Describe:
+1) What relationship is occurring between the variables that is significant
+All explanatory variables have statistically significant relationships with egg production.
+
+2) Interpretation: What does the pvalue and t value tell us about the relationship?
+
+As carapace width has a p-value less than 0.05 it has a statistically significant relationship to egg production (p = less than 0.001, t= 10.4). The months of April (p = less than 0.001, t= 4.94), August (p = 0.003, t = 2.99), July (p = less than 0.001, t = 4.88), June (p = less than 0.01, t = 7.57), and May (p = 0.002, t = 3.17) all have a statistically significant relationships to egg production. The Tukey's test reveals that three months do not have statistically different means: July:August (p= 0.32, t=1.89), May:August (p= 0.9998, t= 0.179), and May:June (p = 0.43, t= -1.71). Therefore we reject the null hypothesis that sampling month does not have a statistically significant relationship to egg production while controlling for carapace size. 
+
+
+## Question Three
+# 1. State the question
+
+Question: 3.	Do habitat and sampling month interact to influence egg production after controlling for carapace width? (Two-way ANCOVA with interaction)
+
+Null hypothesis: 
+Habitat, sampling month, and habitat:sampling month, have no affect on egg production after controlling for carapace width.
+
+
+Alternative hypothesis:
+Habitat, sampling month, and/or habitat:sampling month have an affect on egg production after controlling for carapace width.
+
+Variables: habitat (categorical), sampling month (categorical), egg production (continuous), carapace width (continuous)
+
+Response: egg production (continuous)
+
+Explanatory: habitat (categorical), sampling month (categorical), carapace width (continuous)
+
+# 2. Data exploration
+
+```{r}
+#box plots
+ggplot(data= df, aes(x= SamplingMonth, y= Eggs, fill = Habitat)) +
+  geom_boxplot() + labs(title= "Egg Production by Sampling Month and Habitat", x = "Sampling Month", y = "Egg Production", color= "Sampling Month") +
+  scale_fill_manual(values = c("mistyrose2", "ivory1")) + scale_x_discrete(limits = c("April", "May", "June", "July", "August"))
+
+#scatterplot
+ggplot(data= df, aes(x= CarapaceWidth, y = Eggs, color = Habitat)) + 
+  geom_point() + labs(title= "Carapace Width by Egg Production", x = "Carapace Width", y= "Egg Production")
+```
+
+The boxplots show that between the same month the difference habitats have different medians. It also shows that sandy habitats tend to have a higher egg production overall. The months seem all varied and while some look like significant differences it is hard to tell. The scatterplot shows that there is a linear relationship between carapace length and egg production.
+
+# 3. Describe the model
+
+## Mathematical model
+
+The mathematical model for the one way ANCOVA is $Y_i = \beta_0 + \beta_1x + +\beta_2x +\beta_3xc + \epsilon_i$ where $\Y_i$ is the egg production, $\beta_0$ is the intercept (baseline carapace width), $\beta_1$ is the effect of habitat, $\beta_2$ is the effect of sampling month, $\beta_3$ is the effect of carapace width, and $\epsilon_i$ is the random error. Egg production has different average values for different sampling months and habitats after adjusting for carapace width.
+
+## Model assumptions
+
+The assumption are normally distributed data, homogeneity of variance (equal variance across groups), independent observations, and linear relationship between the dependent variable and the covariate.
+
+# 4. Fit the model
+
+```{r}
+#build your ANCOVAs here
+two_way <- lm(Eggs ~ CarapaceWidth + Habitat*SamplingMonth, data = df)
+```
+
+## Check fit of the models
+
+```{r}
+#use autoplot to check the fit of your models
+autoplot(two_way)
+```
+
+
+# 5. Evaluate the output
+
+```{r}
+#use summary to look at the output of your models
+summary(two_way)
+```
+
+Describe:
+1) What relationship is occurring between the variables that is significant
+
+Every variable is significant expect for all of the interaction terms.
+
+2) Interpretation: What does the pvalue and t value tell us about the relationship?
+
+Both habitat's rocky and sandy are statistically significant (p = less than 0.001 for both, t= 6.91, 5.02 respectively). All of the sampling months are also statistically significant (p= less than 0.001 for all but August p= 0.03 and May p = 0.004, in order of month in a calendar t= 5.02, 2.90, 7.13, 4.98, 2.10). Additionally carapace width is statistically significant (p = less than 0.001, t= 15.29). Finally, none of the interaction terms are statistically significant (in order of month p = .81, 0.71, 0.78, 0.25, t= 0.24, 0.38, -0.28, 1.15). Therefore, we reject the null hypothesis that sampling month, habitat, and the interaction between them are not statistically significant predictors of egg production while controlling for carapace size. In any model we should use carapace size, sampling month and habitat to predict egg production but not the interaction term of sampling month:habitat.
+
